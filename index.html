@@ -12,6 +12,7 @@
   .game-layout { display: flex; }
   #house { flex: 1; min-height: 360px; border: 1px solid; position: relative; }
   #cat-area { position: absolute; left: 50%; bottom: 20px; }
+  #cat-msg { position: absolute; left: 12px; top: 12px; }
   #gauge-wrap { width: 80px; margin-left: 48px; }   /* 고양이 화면과 간격 */
   #gauge { position: relative; height: 360px; width: 20px; border: 1px solid; }
   #gauge-marker { position: absolute; width: 100%; top: 50%; }
@@ -52,6 +53,7 @@
   <div class="game-layout">
     <div id="house">
       <div id="cat-area">고양이 자리</div>
+      <div id="cat-msg"></div>
     </div>
     <div id="gauge-wrap">
       <div class="gauge-end" id="gauge-top"></div>   <!-- 신남 표시 자리 (3단계: 웃는 이모티콘) -->
@@ -60,6 +62,7 @@
         <div id="gauge-mid">평온</div>
       </div>
       <div class="gauge-end" id="gauge-bottom"></div> <!-- 분노 표시 자리 (3단계: 화난 이모티콘) -->
+      <div id="zone-now"></div>
     </div>
   </div>
   <div id="actions"></div>
@@ -68,9 +71,17 @@
 <!-- 3. 성묘 결과 -->
 <section id="screen-result" class="screen">
   <h2 id="result-name">성묘 이름 자리</h2>
-  <p>새로운 고양이를 받으시겠습니까?</p>
-  <button id="btn-yes">네</button>
-  <button id="btn-no">아니요</button>
+  <p id="result-color"></p>
+  <div id="result-normal">
+    <p>새로운 고양이를 받으시겠습니까?</p>
+    <button id="btn-yes">네</button>
+    <button id="btn-no">아니요</button>
+  </div>
+  <!-- 외계냥: 도감에 안 남고 떠남 -->
+  <div id="result-alien">
+    <p>즐거웠다 닝겐! 키워줘서 고맙다냥!</p>
+    <button id="btn-bye">안녕, 외계냥</button>
+  </div>
 </section>
 
 <!-- 5. 게임설명 -->
@@ -122,7 +133,7 @@ const ACTIONS = [
   { id: 'sleep', name: '재우기',   mode: 'toCenter', amount: 20 },
 ];
 
-const MAX_STEPS = 10;
+const MAX_STEPS = 15;
 const GAUGE_MIN = -100, GAUGE_MAX = 100;
 const ZONES = ['매우 신남', '신남', '평온', '분노', '매우 분노'];
 
@@ -159,12 +170,13 @@ function newCat() {
     steps: 0,
     gauge: 0,
     counts: Object.fromEntries(ACTIONS.map(a => [a.id, 0])),
-    adult: null,   // 성묘가 되면 ADULTS의 id
+    adult: null,   // 성묘가 되면 ADULTS의 id (외계냥은 'alien')
+    alien: false,  // 20종을 다 모은 뒤 딱 한 번 오는 외계애기냥
   };
 }
 
 function defaultState() {
-  return { screen: 'start', cat: newCat(), dex: {} };  // dex: { 성묘id: [색 인덱스] }
+  return { screen: 'start', cat: newCat(), dex: {}, alienDone: false };  // dex: { 성묘id: [색 인덱스] }
 }
 
 function isValid(s) {
@@ -172,7 +184,7 @@ function isValid(s) {
     && typeof s.screen === 'string'
     && s.cat && typeof s.cat.steps === 'number' && typeof s.cat.gauge === 'number'
     && s.cat.counts && typeof s.cat.counts === 'object'
-    && s.dex && typeof s.dex === 'object';
+    && s.dex && typeof s.dex === 'object';  // alienDone은 없으면 false로 취급
 }
 
 function load() {
@@ -196,20 +208,144 @@ function show(name) {
   if (!SCREENS.includes(name)) name = 'start';
   state.screen = name;
   if (name === 'dex') renderDex();
+  if (name === 'game') enterGame();
+  if (name === 'result') renderResult();
   SCREENS.forEach(n =>
     document.getElementById('screen-' + n).classList.toggle('active', n === name));
   save();
 }
 
-/* ===== 버튼 자리 ===== */
-// 행동 버튼 8개: 동작(횟수·게이지·판정)은 2단계
+/* ===== 게임 규칙 ===== */
+function zoneIndex(g) {
+  if (g < -60) return 0;   // 매우 신남
+  if (g < -20) return 1;   // 신남
+  if (g <= 20) return 2;   // 평온
+  if (g <= 60) return 3;   // 분노
+  return 4;                // 매우 분노
+}
+
+const MOTION_TEXT = {
+  feed:  c => c >= 3 ? '냠냠… 배부르다냥! (배를 통통 두드림)' : '냠냠냠',
+  nip:   () => '취해서 데굴데굴 뒹군다',
+  play:  () => '우다다다! 사냥 중',
+  walk:  () => Math.random() < 0.5 ? '도망갔다!' : '할퀴었다!',
+  kiss:  () => '앞발로 밀어낸다',
+  pet:   () => '골골골골…',
+  dance: () => '뒤뚱뒤뚱 같이 춤춘다',
+  sleep: () => '쿨쿨…',
+};
+
+function judgeAdult(cat) {
+  const c = cat.counts, z = zoneIndex(cat.gauge);
+  const kinds = ACTIONS.filter(a => c[a.id] > 0).length;
+  if (kinds === ACTIONS.length && z === 2) return 'golden';
+  if (c.walk >= 6 && z >= 3) return 'escape';
+  for (const a of ACTIONS) if (c[a.id] >= 7) return a.id + '5';   // ADULTS 순서 = ACTIONS 순서
+  return `z${z}_${kinds >= 5 ? 'many' : 'few'}`;
+}
+
+function applyGauge(g, a) {
+  if (a.mode === 'toCenter') g = g > 0 ? Math.max(0, g - a.amount) : Math.min(0, g + a.amount);
+  else g += a.delta;
+  return Math.min(GAUGE_MAX, Math.max(GAUGE_MIN, g));
+}
+
+function onAction(a) {
+  const cat = state.cat;
+  if (cat.color === null) return;                 // 상자 열리기 전
+  const msg = MOTION_TEXT[a.id](cat.counts[a.id] + 1);
+  if (cat.adult) {                                // 성묘: 모션만, 성장 없음
+    document.getElementById('cat-msg').textContent = msg;
+    return;
+  }
+  cat.counts[a.id]++;
+  cat.steps++;
+  cat.gauge = applyGauge(cat.gauge, a);
+  document.getElementById('cat-msg').textContent = msg;
+  if (cat.steps >= MAX_STEPS) {
+    if (cat.alien) {                              // 외계냥: 판정·도감 기록 없이 떠남
+      cat.adult = 'alien';
+      show('result');
+      return;
+    }
+    cat.adult = judgeAdult(cat);
+    const got = state.dex[cat.adult] || (state.dex[cat.adult] = []);
+    if (!got.includes(cat.color)) got.push(cat.color);
+    show('result');
+    return;
+  }
+  renderGame();
+  save();
+}
+
+/* ===== 키우기 화면 ===== */
 const actionsBox = document.getElementById('actions');
 ACTIONS.forEach(a => {
   const b = document.createElement('button');
   b.textContent = a.name;
   b.dataset.action = a.id;
+  b.addEventListener('click', () => onAction(a));
   actionsBox.appendChild(b);
 });
+
+// 20종을 (색은 상관없이) 하나씩이라도 모았고, 아직 외계냥을 받은 적이 없으면 참
+function alienReady() {
+  return !state.alienDone && ADULTS.every(a => (state.dex[a.id] || []).length > 0);
+}
+
+function catLabel(c) {
+  if (c.alien) return c.adult ? '외계냥' : '외계애기냥';
+  const adult = ADULTS.find(a => a.id === c.adult);
+  return adult ? `${COLORS[c.color]} ${adult.name}` : `새끼 ${COLORS[c.color]}`;
+}
+
+let boxTimer = null;
+function enterGame() {
+  clearTimeout(boxTimer);
+  document.getElementById('cat-msg').textContent = '';
+  if (state.cat.color === null) {                 // 택배상자 → 잠시 뒤 새끼 고양이
+    renderGame();
+    boxTimer = setTimeout(() => {
+      if (alienReady()) {                         // 20종을 다 모았으면 딱 한 번 외계애기냥
+        state.cat.alien = true;
+        state.cat.color = 0;
+        state.alienDone = true;
+      } else {
+        state.cat.color = Math.floor(Math.random() * COLORS.length);
+      }
+      document.getElementById('cat-msg').textContent = '뿅!';
+      renderGame();
+      save();
+    }, 1000);
+  } else {
+    renderGame();
+  }
+}
+
+function renderGame() {
+  const c = state.cat;
+  document.getElementById('progress').textContent = `${c.steps} / ${MAX_STEPS}`;
+  const pct = (c.gauge - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN) * 100;
+  document.getElementById('gauge-marker').style.top = pct + '%';
+  document.getElementById('zone-now').textContent = '지금: ' + ZONES[zoneIndex(c.gauge)];
+  document.getElementById('cat-area').textContent =
+    c.color === null ? '📦 택배상자' : catLabel(c);
+  actionsBox.querySelectorAll('button').forEach(b => b.disabled = c.color === null);
+}
+
+function renderResult() {
+  const c = state.cat;
+  const adult = ADULTS.find(a => a.id === c.adult);
+  document.getElementById('result-name').textContent = c.alien ? '외계냥' : (adult ? adult.name : '');
+  document.getElementById('result-color').textContent = c.alien ? '' : (adult ? COLORS[c.color] : '');
+  document.getElementById('result-normal').style.display = c.alien ? 'none' : '';
+  document.getElementById('result-alien').style.display = c.alien ? '' : 'none';
+}
+
+function receiveNewCat() {
+  state.cat = newCat();
+  show('game');
+}
 
 document.getElementById('btn-play').addEventListener('click', () => show('game'));
 document.getElementById('btn-dex').addEventListener('click', () => show('dex'));
@@ -221,7 +357,7 @@ document.querySelectorAll('[data-go]').forEach(b =>
 // [다음]은 임시. 자동 넘김·타자기 효과·소리는 3단계.
 const HELP_LINES = [
   '새끼 고양이를 키워서 성묘로 만드는 게임이다냥.',
-  '행동 버튼을 눌러서 성묘로 키워라냥. 10번 고르면 어른이 된다냥.',
+  '행동 버튼을 눌러서 성묘로 키워라냥. 15번 고르면 어른이 된다냥.',
   '어떻게 키우느냐에 따라 20가지 성묘 중 하나가 된다냥. 기분 게이지도 잘 살펴보라냥.',
 ];
 let helpIdx = 0;
@@ -276,7 +412,12 @@ function renderDex() {
   });
 }
 
-// [새로운 고양이 받기], [네], [아니요]는 자리만. 동작은 2단계.
+document.getElementById('btn-new-cat').addEventListener('click', () => {
+  if (confirm('새로운 고양이를 받으시겠습니까?')) receiveNewCat();
+});
+document.getElementById('btn-bye').addEventListener('click', receiveNewCat);   // 외계냥은 떠나고 보통 택배로
+document.getElementById('btn-yes').addEventListener('click', receiveNewCat);
+document.getElementById('btn-no').addEventListener('click', () => show('game'));  // 성묘 유지
 
 show(state.screen);
 </script>
