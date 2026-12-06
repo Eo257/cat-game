@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고양이 키우기</title>
+<style>
+  /* 1단계: 자리 잡기(레이아웃)만. 색·그림·모션은 3단계. */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .game-layout { display: flex; }
+  #house { flex: 1; min-height: 360px; border: 1px solid; position: relative; }
+  #cat-area { position: absolute; left: 50%; bottom: 20px; }
+  #gauge-wrap { width: 80px; margin-left: 48px; }   /* 고양이 화면과 간격 */
+  #gauge { position: relative; height: 360px; width: 20px; border: 1px solid; }
+  #gauge-marker { position: absolute; width: 100%; top: 50%; }
+  #gauge-mid { position: absolute; left: 32px; top: 50%; transform: translateY(-50%); }  /* 평온: 게이지 가운데 */
+  .gauge-end { height: 24px; }
+  #actions { display: grid; grid-template-columns: repeat(4, 1fr); }
+
+  /* 게임설명: 외계고양이 + 말풍선 자리 */
+  #help-stage { display: flex; align-items: flex-start; }
+  #alien-area { width: 160px; min-height: 160px; border: 1px solid; }
+  #speech-area { flex: 1; margin-left: 24px; }
+  #speech-bubble { border: 1px solid; padding: 12px; min-height: 80px; margin-bottom: 12px; }
+
+  #dex-viewer { width: 320px; min-height: 220px; margin: 16px auto; border: 1px solid; text-align: center; padding: 12px; }
+  #dex-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .dex-slot { min-height: 90px; }
+
+  /* 항상 보이는 버튼 자리: 오른쪽 아래 */
+  #btn-new-cat { position: fixed; right: 16px; bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- 1. 시작 -->
+<section id="screen-start" class="screen">
+  <h1>고양이 키우기</h1>
+  <button id="btn-play">게임 시작</button>
+  <button id="btn-dex">성묘도감</button>
+  <button id="btn-help">게임설명</button>
+</section>
+
+<!-- 2. 키우기 -->
+<section id="screen-game" class="screen">
+  <div>
+    <button data-go="start">처음으로</button>
+    <span id="progress">0 / 10</span>
+  </div>
+  <div class="game-layout">
+    <div id="house">
+      <div id="cat-area">고양이 자리</div>
+    </div>
+    <div id="gauge-wrap">
+      <div class="gauge-end" id="gauge-top"></div>   <!-- 신남 표시 자리 (3단계: 웃는 이모티콘) -->
+      <div id="gauge">
+        <div id="gauge-marker"></div>
+        <div id="gauge-mid">평온</div>
+      </div>
+      <div class="gauge-end" id="gauge-bottom"></div> <!-- 분노 표시 자리 (3단계: 화난 이모티콘) -->
+    </div>
+  </div>
+  <div id="actions"></div>
+</section>
+
+<!-- 3. 성묘 결과 -->
+<section id="screen-result" class="screen">
+  <h2 id="result-name">성묘 이름 자리</h2>
+  <p>새로운 고양이를 받으시겠습니까?</p>
+  <button id="btn-yes">네</button>
+  <button id="btn-no">아니요</button>
+</section>
+
+<!-- 5. 게임설명 -->
+<section id="screen-help" class="screen">
+  <div>
+    <button data-go="start">처음으로</button>
+  </div>
+  <h2>게임설명</h2>
+  <div id="help-stage">
+    <div id="alien-area">외계고양이 자리</div>
+    <div id="speech-area">
+      <div id="speech-bubble"></div>
+      <button id="btn-help-next">다음</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 성묘도감 -->
+<section id="screen-dex" class="screen">
+  <div>
+    <button data-go="start">처음으로</button>
+    <span id="dex-count">0 / 100</span>
+  </div>
+  <!-- 선택한 성묘가 중앙에 크게 -->
+  <div id="dex-viewer">
+    <div id="dex-view-pic">그림 자리</div>
+    <div id="dex-view-name"></div>
+    <div id="dex-view-colors"></div>   <!-- 색 5개: 만난 색만 클릭 가능 -->
+  </div>
+  <!-- 20칸: 만난 것은 클릭 가능, 못 만난 것은 ❓ + 그림자 자리 -->
+  <div id="dex-list"></div>
+</section>
+
+<button id="btn-new-cat">새로운 고양이 받기</button>
+
+<script>
+/* ===== 데이터 틀 ===== */
+const COLORS = ['치즈냥', '흰냥', '검정냥', '회색냥', '젖소냥'];
+
+// delta: 게이지 증감. 재우기는 가운데(0) 쪽으로 amount만큼 이동.
+const ACTIONS = [
+  { id: 'feed',  name: '사료주기', delta: -15 },
+  { id: 'nip',   name: '캣닢주기', delta: -30 },
+  { id: 'play',  name: '놀아주기', delta: -20 },
+  { id: 'walk',  name: '산책하기', delta: +30 },
+  { id: 'kiss',  name: '뽀뽀하기', delta: +10 },
+  { id: 'pet',   name: '쓰다듬기', delta: -10 },
+  { id: 'dance', name: '춤추기',   delta: -10 },
+  { id: 'sleep', name: '재우기',   mode: 'toCenter', amount: 20 },
+];
+
+const MAX_STEPS = 10;
+const GAUGE_MIN = -100, GAUGE_MAX = 100;
+const ZONES = ['매우 신남', '신남', '평온', '분노', '매우 분노'];
+
+// 성묘 20가지, PRD 5장 판정 우선순위 순서. 조건 로직은 2단계.
+const ADULTS = [
+  { id: 'golden',  name: '전설의 황금냥' },
+  { id: 'escape',  name: '가출 전문 탈출냥' },
+  { id: 'feed5',   name: '먹보 뚱냥이' },
+  { id: 'nip5',    name: '캣닢 취한냥' },
+  { id: 'play5',   name: '날쌘 사냥꾼냥' },
+  { id: 'walk5',   name: '동네 대장 길냥이' },
+  { id: 'kiss5',   name: '껌딱지 애교냥' },
+  { id: 'pet5',    name: '발랑냥이' },
+  { id: 'dance5',  name: '춤추는 댄싱냥' },
+  { id: 'sleep5',  name: '잠만보 식빵냥' },
+  { id: 'z0_many', name: '파티 피플냥' },
+  { id: 'z0_few',  name: '우다다 폭주냥' },
+  { id: 'z1_many', name: '인싸 아이돌냥' },
+  { id: 'z1_few',  name: '장난꾸러기 개구냥' },
+  { id: 'z2_many', name: '미묘(미인 고양이)' },
+  { id: 'z2_few',  name: '도도한 귀족냥' },
+  { id: 'z3_many', name: '양아치냥' },
+  { id: 'z3_few',  name: '츤데레 심술냥' },
+  { id: 'z4_many', name: '대마왕 폭군냥' },
+  { id: 'z4_few',  name: '복수의 흑화냥' },
+];
+
+/* ===== 저장 (localStorage 키: catgame) ===== */
+const SAVE_KEY = 'catgame';
+
+function newCat() {
+  return {
+    color: null,   // 상자에서 무작위로 정하는 것은 2단계
+    steps: 0,
+    gauge: 0,
+    counts: Object.fromEntries(ACTIONS.map(a => [a.id, 0])),
+    adult: null,   // 성묘가 되면 ADULTS의 id
+  };
+}
+
+function defaultState() {
+  return { screen: 'start', cat: newCat(), dex: {} };  // dex: { 성묘id: [색 인덱스] }
+}
+
+function isValid(s) {
+  return s && typeof s === 'object'
+    && typeof s.screen === 'string'
+    && s.cat && typeof s.cat.steps === 'number' && typeof s.cat.gauge === 'number'
+    && s.cat.counts && typeof s.cat.counts === 'object'
+    && s.dex && typeof s.dex === 'object';
+}
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (isValid(s)) return s;
+  } catch (e) { /* 깨진 데이터는 무시 */ }
+  return defaultState();
+}
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+let state = load();
+
+/* ===== 화면 전환 ===== */
+const SCREENS = ['start', 'game', 'result', 'dex', 'help'];
+
+function show(name) {
+  if (!SCREENS.includes(name)) name = 'start';
+  state.screen = name;
+  if (name === 'dex') renderDex();
+  SCREENS.forEach(n =>
+    document.getElementById('screen-' + n).classList.toggle('active', n === name));
+  save();
+}
+
+/* ===== 버튼 자리 ===== */
+// 행동 버튼 8개: 동작(횟수·게이지·판정)은 2단계
+const actionsBox = document.getElementById('actions');
+ACTIONS.forEach(a => {
+  const b = document.createElement('button');
+  b.textContent = a.name;
+  b.dataset.action = a.id;
+  actionsBox.appendChild(b);
+});
+
+document.getElementById('btn-play').addEventListener('click', () => show('game'));
+document.getElementById('btn-dex').addEventListener('click', () => show('dex'));
+document.getElementById('btn-help').addEventListener('click', () => show('help'));
+document.querySelectorAll('[data-go]').forEach(b =>
+  b.addEventListener('click', () => show(b.dataset.go)));
+
+// 게임설명: 말풍선 하나에 한 줄씩 바꿔 보여 줌.
+// [다음]은 임시. 자동 넘김·타자기 효과·소리는 3단계.
+const HELP_LINES = [
+  '새끼 고양이를 키워서 성묘로 만드는 게임이다냥.',
+  '행동 버튼을 눌러서 성묘로 키워라냥. 10번 고르면 어른이 된다냥.',
+  '어떻게 키우느냐에 따라 20가지 성묘 중 하나가 된다냥. 기분 게이지도 잘 살펴보라냥.',
+];
+let helpIdx = 0;
+function showHelpLine() {
+  document.getElementById('speech-bubble').textContent = HELP_LINES[helpIdx];
+  document.getElementById('btn-help-next').textContent =
+    helpIdx < HELP_LINES.length - 1 ? '다음' : '처음부터';
+}
+document.getElementById('btn-help-next').addEventListener('click', () => {
+  helpIdx = (helpIdx + 1) % HELP_LINES.length;
+  showHelpLine();
+});
+document.getElementById('btn-help').addEventListener('click', () => { helpIdx = 0; showHelpLine(); });
+showHelpLine();
+
+// 성묘도감: 20칸. 열린 칸만 클릭해서 중앙에 표시.
+let dexSelected = null;
+let dexColor = null;
+function renderDex() {
+  const got = id => state.dex[id] || [];
+  const opened = ADULTS.filter(a => got(a.id).length);
+  if (!opened.some(a => a.id === dexSelected)) dexSelected = opened.length ? opened[opened.length - 1].id : null;
+
+  const total = ADULTS.reduce((n, a) => n + got(a.id).length, 0);
+  document.getElementById('dex-count').textContent = `${total} / ${ADULTS.length * COLORS.length}`;
+
+  const sel = ADULTS.find(a => a.id === dexSelected);
+  if (sel && !got(sel.id).includes(dexColor)) dexColor = got(sel.id)[0];
+  document.getElementById('dex-view-pic').textContent =
+    sel ? `성묘 그림 자리 (${COLORS[dexColor]})` : '❓';
+  document.getElementById('dex-view-name').textContent = sel ? sel.name : '아직 만난 성묘가 없어요';
+  const colorBox = document.getElementById('dex-view-colors');
+  colorBox.innerHTML = '';
+  if (sel) COLORS.forEach((c, i) => {
+    const b = document.createElement('button');
+    const has = got(sel.id).includes(i);
+    b.textContent = c;
+    b.disabled = !has;                       // 못 만난 색은 누를 수 없음
+    if (has) b.addEventListener('click', () => { dexColor = i; renderDex(); });
+    colorBox.appendChild(b);
+  });
+
+  const list = document.getElementById('dex-list');
+  list.innerHTML = '';
+  ADULTS.forEach(a => {
+    const open = got(a.id).length > 0;
+    const slot = document.createElement(open ? 'button' : 'div');
+    slot.className = 'dex-slot';
+    slot.textContent = open ? a.name : '❓ 그림자';
+    if (open) slot.addEventListener('click', () => { dexSelected = a.id; renderDex(); });
+    list.appendChild(slot);
+  });
+}
+
+// [새로운 고양이 받기], [네], [아니요]는 자리만. 동작은 2단계.
+
+show(state.screen);
+</script>
+</body>
+</html>
