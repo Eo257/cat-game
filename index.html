@@ -156,6 +156,14 @@
   .dex-slot.sel { outline: 3px solid #ff8a5c; }
 
   /* ===== 항상 보이는 버튼 ===== */
+  body.on-start #btn-new-cat { display: none; }
+  .modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(70,45,20,.45); }
+  .modal.show { display: flex; }
+  .modal-box { background: #fffaf0; border-radius: 22px; padding: 26px 24px 22px; width: min(86vw, 340px); text-align: center; box-shadow: 0 8px 0 #e3cdae; }
+  .modal-box p { margin: 0 0 18px; font-size: 18px; font-weight: bold; color: #6b4a2b; }
+  .modal-box button { margin: 0 6px; padding: 10px 26px; border: 0; border-radius: 14px; font: inherit; font-weight: bold; cursor: pointer; }
+  #modal-yes { background: #ffb48a; color: #fff; box-shadow: 0 4px 0 #e8895a; }
+  #modal-no { background: #eadfce; color: #6b4a2b; box-shadow: 0 4px 0 #cdbda5; }
   #btn-new-cat { position: fixed; right: 16px; bottom: 16px; z-index: 20; background: #ffb48a; color: #fff; font-weight: bold; box-shadow: 0 4px 0 #e8895a; }
   #btn-sound { position: fixed; left: 16px; bottom: 16px; z-index: 20; font-weight: bold; }
 
@@ -205,8 +213,10 @@
   .cat.busy { animation: none !important; }
   .cat .armL, .cat .armR, .cat .pushpaw, .cat .chk2 { display: none; }
   .cat .fe, .cat .fm-chew, .cat .fm-tongue { display: none; }
-  .cat.e-happy .fe-n, .cat.e-sleep .fe-n, .cat.e-spiral .fe-n, .cat.e-wide .fe-n, .cat.e-angry .fe-n { display: none; }
-  .cat.e-happy .fe-happy, .cat.e-sleep .fe-sleep, .cat.e-spiral .fe-spiral, .cat.e-wide .fe-wide, .cat.e-angry .fe-angry { display: inline; }
+  .cat.e-happy .fe-n, .cat.e-sleep .fe-n, .cat.e-spiral .fe-n, .cat.e-wide .fe-n, .cat.e-angry .fe-n, .cat.e-heart .fe-n { display: none; }
+  .cat.e-happy .fe-happy, .cat.e-sleep .fe-sleep, .cat.e-spiral .fe-spiral, .cat.e-wide .fe-wide, .cat.e-angry .fe-angry, .cat.e-heart .fe-heart { display: inline; }
+  .cat .fe-heart { transform-box: fill-box; transform-origin: center; animation: heartBeat .5s ease-in-out infinite alternate; }
+  @keyframes heartBeat { from { transform: scale(.92); } to { transform: scale(1.15); } }
   .cat.keep .fe { display: none !important; } .cat.keep .fe-n { display: inline !important; }
   .cat.m-chew .fm-chew, .cat.m-open .fm-chew { display: inline; }
   .cat.m-chew .fm-chew { animation: chewMouth .32s steps(1) infinite; }
@@ -236,7 +246,21 @@
   .cat.pounce .armL { display: inline; animation: pounceL .5s ease-out forwards; }
   .cat.pounce .armR { display: inline; animation: pounceR .5s ease-out forwards; }
   /* 할퀴기 / 앞발로 밀기 */
-  .cat.scratch .armR { display: inline; animation: scratchArm .32s ease-in-out 3; }
+  .cat.scratch .wipepaw { display: inline; transform-origin: 130px 150px; animation: clawSwipe .6s ease-in-out 1 both; }
+  .cat.scratch .wk .fr { display: none; }
+  .cat.scratch .wk .fl, .cat.scratch .wk .hl, .cat.scratch .wk .hr { animation: none; }
+  .cat.scratch.fwalk, .cat.still.fwalk { animation: none; }
+  .cat.still .wk path, .cat.still.fwalk .head, .cat.still.fwalk .fp { animation: none !important; }
+  /* 산책: 앞을 보고 뒤뚱뒤뚱 다가옴 (앞다리·뒷발을 번갈아 들썩) */
+  .cat.fwalk { animation: fBob .9s ease-in-out infinite; }
+  .cat .wk { display: none; }
+  .cat.fwalk .wk { display: inline; }
+  .cat.fwalk .torso, .cat.fwalk .legL, .cat.fwalk .legR, .cat.fwalk .hindL, .cat.fwalk .hindR { display: none; }
+  .cat .wk path { transform-box: fill-box; transform-origin: 50% 0; }
+  .cat.fwalk .wk .fl, .cat.fwalk .wk .hr { animation: wkStep .9s ease-in-out infinite; }
+  .cat.fwalk .wk .fr, .cat.fwalk .wk .hl { animation: wkStep .9s ease-in-out infinite -.45s; }
+  .cat.fwalk .wk .hl, .cat.fwalk .wk .hr { filter: brightness(.94); }
+  .cat.fwalk .head, .cat.fwalk .fp { animation: fHead .45s ease-in-out infinite; }
   .cat.kiss .legR { display: none; }
   .cat .wipepaw { display: none; }
   .cat.kiss .wipepaw { display: inline; transform-origin: 130px 150px; animation: wipeFace .45s ease-in-out infinite alternate; }
@@ -288,13 +312,17 @@
   .cat.s.sniff .sHead { animation: sSniff .5s ease-in-out infinite alternate; }
   .cat.s.yawn .sHead { transform: rotate(-18deg); }
   /* 발라당: 배를 보이며 누워 뒹굴 */
-  .cat.s.back .sroot { transform: translateY(-6px) scaleY(-1); }
+  .cat.s .sLow { transition: transform .4s ease; transform-origin: 120px 122px; }
+  .cat.s.back .sLow { transform: translateX(-16px); }
+  .cat.s.back .sroot { transform-origin: 120px 122px; transform: scaleY(-1); }
+  .cat.s.back .sHead { transform: translate(6px,44px); }
   .cat.s.back .sF1, .cat.s.back .sF2 { animation: pawAirF .45s ease-in-out infinite alternate; }
   .cat.s.back .sH1, .cat.s.back .sH2 { animation: pawAirH .5s ease-in-out infinite alternate; }
   .cat.s.back .sTail { animation: none; }
   /* 놀이: 낮게 노려보고 엉덩이 흔들기 → 점프 */
-  .cat.s.stalk .sBody { transform: rotate(5deg); }
-  .cat.s.stalk .sF1, .cat.s.stalk .sF2 { transform: rotate(-50deg) scaleY(.72); }
+  .cat.s.stalk .sBody { transform: translateY(6px) rotate(6deg); }
+  .cat.s.stalk .sF1 { animation: sTap .36s ease-in-out infinite alternate; }
+  .cat.s.stalk .sF2 { animation: sTap .36s ease-in-out infinite alternate -.18s; }
   .cat.s.stalk .sHead { animation: sTrack 1.6s ease-in-out both; }
   .cat.s.stalk .sH1, .cat.s.stalk .sH2 { animation: sWiggle .17s ease-in-out infinite alternate; }
   .cat.s.stalk .sTail { animation: tailWag .35s ease-in-out infinite; }
@@ -366,6 +394,20 @@
   @keyframes trackHead { 0% { transform: rotate(-14deg); } 25% { transform: rotate(10deg) translateY(-4px); } 50% { transform: rotate(-12deg); } 75% { transform: rotate(10deg) translateY(-4px); } 100% { transform: rotate(-10deg); } }
   @keyframes pounceL { from { transform: rotate(0) scale(1); } to { transform: rotate(-50deg) scale(1.3); } }
   @keyframes pounceR { from { transform: rotate(0) scale(1); } to { transform: rotate(50deg) scale(1.3); } }
+  @keyframes wkStep { 0% { transform: translateY(5px) scale(1.12); } 45% { transform: translateY(-3px) scale(.94); } 62% { transform: translateY(-12px) scale(.97); } 100% { transform: translateY(5px) scale(1.12); } }
+  @keyframes fHead { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+  @keyframes fBob { 0%,100% { transform: translate(-3px,0) rotate(-2deg); } 25% { transform: translate(0,-4px) rotate(0); } 50% { transform: translate(3px,0) rotate(2deg); } 75% { transform: translate(0,-4px) rotate(0); } }
+  @keyframes clawSwipe { 0% { transform: rotate(30deg) scale(1.1); } 55% { transform: rotate(-58deg) scale(1.28); } 100% { transform: rotate(-30deg) scale(1.15); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-6px,3px); } 40% { transform: translate(5px,-3px); } 60% { transform: translate(-4px,2px); } 80% { transform: translate(3px,-2px); } }
+  #house.shake { animation: shake .4s linear; }
+  #scratch { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; }
+  #scratch svg { width: 100%; height: 100%; overflow: hidden; }
+  #scratch path { stroke-dasharray: 3000; stroke-dashoffset: 3000; }
+  #scratch.on { animation: scrFade 1.7s forwards; }
+  #scratch.on path { animation: scrDraw .2s ease-out forwards; }
+  #scratch.on .m2 { animation-delay: .12s; } #scratch.on .m3 { animation-delay: .24s; }
+  @keyframes scrDraw { to { stroke-dashoffset: 0; } }
+  @keyframes scrFade { 0% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes scratchArm { 0% { transform: rotate(10deg); } 50% { transform: rotate(125deg) scale(1.3); } 100% { transform: rotate(10deg); } }
   @keyframes pushIn { 0% { transform: translate(0,34px) scale(.5); } 45% { transform: translate(0,-46px) scale(1.5); } 70% { transform: translate(10px,-48px) scale(1.6); } 100% { transform: translate(0,-46px) scale(1.5); } }
   @keyframes petHead { 0%,100% { transform: rotate(-3deg) translateY(2px); } 50% { transform: rotate(5deg) translateY(0); } }
@@ -383,8 +425,9 @@
   @keyframes sHeadBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
   @keyframes sEat { from { transform: rotate(46deg) translate(2px,4px); } to { transform: rotate(54deg) translate(2px,6px); } }
   @keyframes sSniff { from { transform: rotate(30deg); } to { transform: rotate(40deg); } }
-  @keyframes pawAirF { from { transform: rotate(-30deg) scaleY(.75); } to { transform: rotate(18deg) scaleY(.7); } }
-  @keyframes pawAirH { from { transform: rotate(24deg) scaleY(.75); } to { transform: rotate(-20deg) scaleY(.7); } }
+  @keyframes pawAirF { from { transform: rotate(-24deg) scaleY(1.18); } to { transform: rotate(16deg) scaleY(1.05); } }
+  @keyframes pawAirH { from { transform: rotate(20deg) scaleY(1.12); } to { transform: rotate(-16deg) scaleY(1.02); } }
+  @keyframes sTap { from { transform: translateY(7px) rotate(-22deg); } to { transform: translateY(7px) rotate(-38deg); } }
   @keyframes sWiggle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
   @keyframes sTrack { 0% { transform: rotate(10deg) translateY(4px); } 30% { transform: rotate(-8deg) translateY(-2px); } 60% { transform: rotate(14deg) translateY(6px); } 100% { transform: rotate(-4deg); } }
   @keyframes swipePaw { from { transform: rotate(-12deg); } to { transform: rotate(-105deg) scaleY(.92); } }
@@ -416,6 +459,49 @@
     #speech-bubble { font-size: 16px; padding: 16px 18px; }
     #dex-list { grid-template-columns: repeat(3, 1fr); }
   }
+
+  /* ===== 픽셀 스타일: 네모난 계단 모서리 + 납작한 색 + 단정한 배경 (고양이 그림은 그대로) ===== */
+  :root { --ink: #3b2a5a; --notch: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); --shade: inset -3px -3px 0 0 rgba(59,42,90,.22), inset 3px 3px 0 0 rgba(255,255,255,.75); }
+  body { color: var(--ink); font-family: "DotGothic16", "Galmuri11", "Galmuri9", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+         background: conic-gradient(#fff4fa 25%, #ffe6f3 0 50%, #fff4fa 0 75%, #ffe6f3 0) 0 0 / 32px 32px; }
+  button { border: 0; border-radius: 0; margin-top: 3px; margin-bottom: 3px; background: #ffd1ea; color: var(--ink); font-weight: bold; box-shadow: var(--notch), var(--shade); transition: none; }
+  button:hover:not(:disabled) { transform: none; filter: brightness(1.06); }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: var(--notch), inset 3px 3px 0 0 rgba(59,42,90,.25); }
+  #screen-start { background: none; }
+  #screen-start h1 { font-size: 54px; letter-spacing: 3px; color: #ff6bb3; text-shadow: 4px 4px 0 var(--ink); filter: url(#px4); }
+  .menu button { border-radius: 0; font-size: 21px; letter-spacing: 1px; color: var(--ink); background: #ff9ccf; text-shadow: none; box-shadow: var(--notch), var(--shade); }
+  .menu button::before { content: "▶ "; font-size: .8em; }
+  .menu button.sub { background: #c3adff; box-shadow: var(--notch), var(--shade); }
+  .menu button.sub2 { background: #8ee0f4; box-shadow: var(--notch), var(--shade); }
+  #house { border-radius: 0; box-shadow: 0 0 0 5px #fff, 0 -10px 0 0 var(--ink), 0 10px 0 0 var(--ink), -10px 0 0 0 var(--ink), 10px 0 0 0 var(--ink); }
+  #house > svg.bg { filter: url(#px6); }
+  #cat-msg, #house-bubble { border: 0; border-radius: 0; background: #fff; color: var(--ink); box-shadow: var(--notch); }
+  #house-bubble::after { display: none; }
+  #gauge { border-radius: 0; border: 0; box-shadow: var(--notch); }
+  #gauge-marker { border-radius: 0; background: var(--ink); border: 3px solid #fff; box-shadow: none; }
+  #gauge-mid, #zone-now, #progress { color: var(--ink); }
+  .pbar { border-radius: 0; background: #fff; box-shadow: var(--notch); height: 14px; }
+  .pbar i { background: repeating-linear-gradient(90deg, #ff8fc7 0 10px, #ff6bb3 10px 12px); }
+  #actions button { border-radius: 0; color: var(--ink); background: var(--bg); box-shadow: var(--notch), var(--shade); }
+  #actions button:active:not(:disabled) { box-shadow: var(--notch), inset 3px 3px 0 0 rgba(59,42,90,.25); }
+  #btn-new-cat { background: #ff9ccf; color: var(--ink); box-shadow: var(--notch), var(--shade); }
+  #btn-sound { background: #8ee0f4; color: var(--ink); box-shadow: var(--notch), var(--shade); }
+  #btn-yes, #btn-bye, #modal-yes { background: #ff9ccf; color: var(--ink); box-shadow: var(--notch), var(--shade); }
+  #modal-no { background: #c3adff; color: var(--ink); box-shadow: var(--notch), var(--shade); }
+  .modal { background: rgba(59,42,90,.55); }
+  .modal-box { border-radius: 0; background: #fff; box-shadow: 0 0 0 5px #ffd1ea, 0 -9px 0 0 var(--ink), 0 9px 0 0 var(--ink), -9px 0 0 0 var(--ink), 9px 0 0 0 var(--ink); }
+  .modal-box p { color: var(--ink); }
+  #dex-viewer { border-radius: 0; background: #fff; box-shadow: var(--notch); margin-top: 12px; }
+  #dex-view-name { color: #e0489c; }
+  .dex-slot { border-radius: 0; background: #fff; color: var(--ink); box-shadow: var(--notch); margin: 3px; }
+  .dex-slot.locked { background: #ece4ff; box-shadow: 0 -3px 0 0 #8c78b8, 0 3px 0 0 #8c78b8, -3px 0 0 0 #8c78b8, 3px 0 0 0 #8c78b8; color: #8c78b8; }
+  .dex-slot.locked .q { text-shadow: 0 2px 0 #8c78b8; }
+  .dex-slot.sel { outline: 3px solid #ff6bb3; outline-offset: 3px; }
+  .cdot { border-radius: 0; border: 0; box-shadow: var(--notch); }
+  .cdot.sel { box-shadow: var(--notch), 0 0 0 6px #ff6bb3; transform: none; }
+  #speech-bubble { border-radius: 0; box-shadow: var(--notch); }
+  #btn-help-next { background: #b8f08a; color: var(--ink); box-shadow: var(--notch), var(--shade); }
+  #screen-help { color: #fff; }
 </style>
 </head>
 <body>
@@ -466,12 +552,15 @@
           <g class="w-cl-dark"><ellipse class="cd" cx="276" cy="70" rx="46" ry="22"/><ellipse class="cd" cx="340" cy="62" rx="54" ry="24"/><ellipse class="cd" cx="380" cy="90" rx="34" ry="18"/><ellipse class="cd" cx="300" cy="104" rx="40" ry="18"/></g>
           <rect x="226" y="208" width="188" height="12" rx="5" fill="#e5c7a0"/>
           <!-- 캣타워 -->
+          <ellipse cx="100" cy="372" rx="62" ry="9" fill="rgba(90,50,20,.18)"/>
+          <g transform="translate(0 44)">
           <rect x="52" y="296" width="96" height="30" rx="6" fill="#c98e57"/><rect x="52" y="296" width="96" height="10" fill="url(#rope)"/>
           <rect x="88" y="190" width="24" height="108" fill="url(#rope)"/>
           <rect x="58" y="238" width="84" height="14" rx="6" fill="#e0a76e"/>
           <rect x="62" y="172" width="76" height="16" rx="8" fill="#e0a76e"/>
           <rect x="66" y="196" width="34" height="32" rx="14" fill="#a8693a"/><ellipse cx="83" cy="214" rx="9" ry="11" fill="#6b3f1f"/>
           <circle cx="132" cy="262" r="6" fill="#ff6b6b"/><path d="M132 252V240" stroke="#ff6b6b" stroke-width="2"/>
+          </g>
           <!-- 액자 -->
           <rect x="472" y="70" width="86" height="66" rx="4" fill="#fff" stroke="#c58d52" stroke-width="6"/>
           <path d="M480 128L510 96L526 114L538 102L550 128Z" fill="#8fd18f"/><circle cx="532" cy="86" r="7" fill="#ffd36e"/>
@@ -575,8 +664,18 @@
   </div>
 </section>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="px6" x="0" y="0" width="100%" height="100%"><feFlood x="2" y="2" width="2" height="2" flood-color="#000"/><feComposite width="6" height="6"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="3"/></filter>
+  <filter id="px4" x="0" y="0" width="100%" height="100%"><feFlood x="1" y="1" width="2" height="2" flood-color="#000"/><feComposite width="4" height="4"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="2"/></filter>
+</defs></svg>
 <button id="btn-sound">🔊 소리 켜기/끄기</button>
 <button id="btn-new-cat">새로운 고양이 받기</button>
+<div id="scratch"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke">
+  <path class="m1" pathLength="1" d="M70 8Q58 44 44 92" stroke="#8e1020" stroke-width="13" vector-effect="non-scaling-stroke"/><path class="m1" pathLength="1" d="M70 8Q58 44 44 92" stroke="#e8253d" stroke-width="6" vector-effect="non-scaling-stroke"/>
+  <path class="m2" pathLength="1" d="M56 6Q45 44 31 90" stroke="#8e1020" stroke-width="13" vector-effect="non-scaling-stroke"/><path class="m2" pathLength="1" d="M56 6Q45 44 31 90" stroke="#e8253d" stroke-width="6" vector-effect="non-scaling-stroke"/>
+  <path class="m3" pathLength="1" d="M84 10Q71 46 58 94" stroke="#8e1020" stroke-width="13" vector-effect="non-scaling-stroke"/><path class="m3" pathLength="1" d="M84 10Q71 46 58 94" stroke="#e8253d" stroke-width="6" vector-effect="non-scaling-stroke"/>
+</g></svg></div>
+<div id="modal" class="modal"><div class="modal-box"><p>새로운 고양이를 받으시겠습니까?</p><button id="modal-yes">네</button><button id="modal-no">아니요</button></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -586,14 +685,14 @@ const COLORS = ['치즈냥', '흰냥', '검정냥', '회색냥', '젖소냥'];
 
 // delta: 게이지 증감. 재우기는 가운데(0) 쪽으로 amount만큼 이동.
 const ACTIONS = [
-  { id: 'feed',  name: '사료주기', emoji: '🍖', bg: '#ffd9b8', sh: '#e8b184', delta: -15 },
-  { id: 'nip',   name: '캣닢주기', emoji: '🌿', bg: '#c9efc0', sh: '#9ccc90', delta: -30 },
-  { id: 'play',  name: '놀아주기', emoji: '🧶', bg: '#ffc9d9', sh: '#e89fb4', delta: -20 },
-  { id: 'walk',  name: '산책하기', emoji: '🚶', bg: '#c6e6ff', sh: '#98c3e6', delta: +30 },
-  { id: 'kiss',  name: '뽀뽀하기', emoji: '💋', bg: '#ffc1c1', sh: '#e89696', delta: +10 },
-  { id: 'pet',   name: '쓰다듬기', emoji: '🤚', bg: '#fff0a8', sh: '#e3cf70', delta: -10 },
-  { id: 'dance', name: '춤추기',   emoji: '💃', bg: '#e2d2ff', sh: '#b9a4e6', delta: -10 },
-  { id: 'sleep', name: '재우기',   emoji: '💤', bg: '#d4dcff', sh: '#a9b4e6', mode: 'toCenter', amount: 20 },
+  { id: 'feed',  name: '사료주기', emoji: '🍖', bg: '#ffc98a', sh: '#e09a45', delta: -15 },
+  { id: 'nip',   name: '캣닢주기', emoji: '🌿', bg: '#c4f58f', sh: '#86c84a', delta: -30 },
+  { id: 'play',  name: '놀아주기', emoji: '🧶', bg: '#ffa8d4', sh: '#e0679f', delta: -20 },
+  { id: 'walk',  name: '산책하기', emoji: '🚶', bg: '#a0e0ff', sh: '#4fb0e0', delta: +30 },
+  { id: 'kiss',  name: '뽀뽀하기', emoji: '💋', bg: '#ff9db8', sh: '#e05a84', delta: +10 },
+  { id: 'pet',   name: '쓰다듬기', emoji: '🤚', bg: '#fff08a', sh: '#e0c03a', delta: -10 },
+  { id: 'dance', name: '춤추기',   emoji: '💃', bg: '#d4b8ff', sh: '#9570e0', delta: -10 },
+  { id: 'sleep', name: '재우기',   emoji: '💤', bg: '#b4c4ff', sh: '#7088e0', mode: 'toCenter', amount: 20 },
 ];
 
 const MAX_STEPS = 15;
@@ -643,11 +742,22 @@ function defaultState() {
 }
 
 function isValid(s) {
-  return s && typeof s === 'object'
-    && typeof s.screen === 'string'
-    && s.cat && typeof s.cat.steps === 'number' && typeof s.cat.gauge === 'number'
-    && s.cat.counts && typeof s.cat.counts === 'object'
-    && s.dex && typeof s.dex === 'object';
+  if (!s || typeof s !== 'object' || typeof s.screen !== 'string') return false;
+  const c = s.cat;
+  if (!c || typeof c !== 'object' || !s.dex || typeof s.dex !== 'object' || Array.isArray(s.dex)) return false;
+  const num = (v, lo, hi) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+  if (!num(c.steps, 0, MAX_STEPS) || !num(c.gauge, GAUGE_MIN, GAUGE_MAX)) return false;
+  if (!(c.color === null || num(c.color, 0, COLORS.length - 1))) return false;
+  if (c.color === null && c.steps > 0) return false;
+  if (!c.counts || typeof c.counts !== 'object') return false;
+  let sum = 0;
+  for (const a of ACTIONS) { if (!num(c.counts[a.id], 0, MAX_STEPS)) return false; sum += c.counts[a.id]; }
+  if (sum !== c.steps) return false;
+  if (c.adult != null && c.adult !== 'alien' && !ADULTS.some(a => a.id === c.adult)) return false;
+  for (const id of Object.keys(s.dex)) {
+    if (!ADULTS.some(a => a.id === id) || !Array.isArray(s.dex[id]) || !s.dex[id].every(i => num(i, 0, COLORS.length - 1))) return false;
+  }
+  return true;
 }
 
 function load() {
@@ -696,7 +806,7 @@ function eyesSVG(t, f) {
     case 'wide': return `<circle cx="82" cy="88" r="11" fill="#fff" stroke="${f.line}" stroke-width="2"/><circle cx="118" cy="88" r="11" fill="#fff" stroke="${f.line}" stroke-width="2"/><circle cx="82" cy="88" r="3.4" fill="#111"/><circle cx="118" cy="88" r="3.4" fill="#111"/>`;
     case 'shine': return [L, R].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9.5" fill="${f.eye}" stroke="${f.line}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="4.4" fill="#111"/><circle cx="${x - 3.5}" cy="${y - 4}" r="3" fill="#fff"/><circle cx="${x + 3}" cy="${y + 3}" r="1.6" fill="#fff"/>`).join('');
     case 'half': return dot(...L) + dot(...R) + [L, R].map(([x, y]) => `<path d="M${x - 9} ${y + 1} a9 9 0 0 1 18 0 z" fill="${f.base}" stroke="${f.line}" stroke-width="2"/>`).join('');
-    case 'glow': return [L, R].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#ff2a2a" opacity=".3"/><circle cx="${x}" cy="${y}" r="7.5" fill="#ff2a2a"/><circle cx="${x}" cy="${y}" r="2.6" fill="#220"/>`).join('') + brows(-2, 5);
+    case 'glow': return dot(...L) + dot(...R) + brows(-2, 5);
     case 'spiral': return [L, R].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="9" fill="#fff" stroke="${f.line}" stroke-width="1.5"/><path d="M0 0a1.6 1.6 0 1 1 3.2 0a3.6 3.6 0 1 1-7.2 0a5.6 5.6 0 1 1 11.2 0" fill="none" stroke="#7a4aa0" stroke-width="1.6"/></g>`).join('');
     case 'shades': return `<g><path d="M60 84L70 82M130 82L140 84" stroke="#111" stroke-width="3"/><rect x="66" y="78" width="32" height="20" rx="8" fill="#111"/><rect x="102" y="78" width="32" height="20" rx="8" fill="#111"/><path d="M98 85h4" stroke="#111" stroke-width="3"/><path d="M72 83l8-2M108 83l8-2" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/></g>`;
     default: return dot(...L) + dot(...R);
@@ -841,15 +951,24 @@ function catSVG(o) {
   const babyBody = o.baby ? `transform="translate(100 192) scale(.62) translate(-100 -192)"` : '';
   const babyHead = o.baby ? `transform="translate(100 96) scale(1.14) translate(-100 -96)"` : '';
   const wavePaw = o.wave ? `<g class="wave"><ellipse cx="150" cy="118" rx="9" ry="17" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(20 150 118)"/><circle cx="152" cy="106" r="3.4" fill="#ffb1bf"/></g>` : '';
-  const keep = (!sil && (P.eyes === 'shades' || P.eyes === 'glow')) ? 'keep' : '';
-  if (o.view === 'side') return sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep);
+  const keep = (!sil && P.eyes === 'shades') ? 'keep' : '';
   const cls = ['cat', o.cls || '', keep, sil ? '' : (o.baby || !adultId && !isAlien ? 'idle' : ''),
     (!sil && adultId) ? 'm-' + adultId : '', (!sil && isAlien && o.adult) ? 'm-alien' : ''].join(' ');
   const limb = (rot) => `<ellipse cx="70" cy="146" rx="9" ry="19" fill="${f.base}" stroke="${f.line}" stroke-width="3"/><circle cx="70" cy="160" r="4" fill="#ffb1bf"/>`;
   const faceEyes = sil ? '' : `<g class="eyes fe-n">${eyes}</g>` +
-    ['happy', 'sleep', 'spiral', 'wide', 'angry'].map(t => `<g class="fe fe-${t}">${eyesSVG(t, f)}</g>`).join('');
+    ['happy', 'sleep', 'spiral', 'wide', 'angry', 'heart'].map(t => `<g class="fe fe-${t}">${eyesSVG(t, f)}</g>`).join('');
   const faceMouth = sil ? '' : `<g class="fm fm-n">${mouth}</g><g class="fm fm-chew">${mouthSVG('open', f)}</g><g class="fm fm-tongue">${mouthSVG('tongue', f)}</g>`;
   const blush2 = sil ? '' : `<g class="chk2"><circle cx="66" cy="102" r="8" fill="#ff8aa0" opacity=".55"/><circle cx="134" cy="102" r="8" fill="#ff8aa0" opacity=".55"/></g>`;
+
+  const headCore = `<polygon points="60,70 62,26 94,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="140,70 138,26 106,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="68,62 68,38 86,54" ${earIn}/>
+      <polygon points="132,62 132,38 114,54" ${earIn}/>
+      <ellipse cx="100" cy="88" rx="44" ry="38" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
+      <g clip-path="url(#${uid}h)">${headPat}</g>
+      ${cheeks}${blush2}${whisk}${faceEyes}${nose}${faceMouth}`;
+  const fpHTML = o.baby && !isAlien ? '' : (P.front || '');
+  if (o.view === 'side') return sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep, headCore, fpHTML, babyHead);
 
   return `<svg class="${cls}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -866,6 +985,15 @@ function catSVG(o) {
     </g>
     <g class="hindL"><ellipse cx="68" cy="184" rx="19" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
     <g class="hindR"><ellipse cx="132" cy="184" rx="19" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
+    <g class="wk">
+      <path class="hl" d="M60 150Q60 140 70 140Q80 140 80 150Q81 172 82 184Q82 190 70 190Q58 190 58 184Q59 172 60 150Z" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <path class="hr" d="M120 150Q120 140 130 140Q140 140 140 150Q141 172 142 184Q142 190 130 190Q118 190 118 184Q119 172 120 150Z" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="100" cy="146" rx="42" ry="38" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
+      <g clip-path="url(#${uid}b)">${pat}</g>
+      <ellipse cx="100" cy="152" rx="15" ry="26" fill="${f.belly}" opacity=".95"/>
+      <path class="fl" d="M68 138Q68 124 80 124Q92 124 92 138Q94 162 96 184Q96 194 80 194Q64 194 64 184Q66 162 68 138Z" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <path class="fr" d="M108 138Q108 124 120 124Q132 124 132 138Q134 162 136 184Q136 194 120 194Q104 194 104 184Q106 162 108 138Z" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+    </g>
     <g class="torso">
       <ellipse cx="100" cy="${by}" rx="${bw}" ry="${bh}" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
       <g clip-path="url(#${uid}b)">${pat}</g>
@@ -876,13 +1004,7 @@ function catSVG(o) {
     <g class="armL">${limb()}</g>
     <g class="armR"><g transform="translate(200 0) scale(-1 1)">${limb()}</g></g>
     <g class="head"><g ${babyHead}>
-      <polygon points="60,70 62,26 94,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
-      <polygon points="140,70 138,26 106,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
-      <polygon points="68,62 68,38 86,54" ${earIn}/>
-      <polygon points="132,62 132,38 114,54" ${earIn}/>
-      <ellipse cx="100" cy="88" rx="44" ry="38" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
-      <g clip-path="url(#${uid}h)">${headPat}</g>
-      ${cheeks}${blush2}${whisk}${faceEyes}${nose}${faceMouth}
+      ${headCore}
     </g></g>
     <g class="pushpaw"><ellipse cx="100" cy="150" rx="13" ry="15" fill="${f.base}" stroke="${f.line}" stroke-width="3"/><circle cx="100" cy="155" r="5" fill="#ffb1bf"/></g>
     ${wavePaw}
@@ -908,12 +1030,12 @@ const PROPS_SIDE = {
   z1_many: { front: `<g transform="translate(160 42) rotate(-20)"><path d="M0 0L-14 -8L-14 8Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><path d="M0 0L14 -8L14 8Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><circle r="4" fill="#ff4f9a"/></g>` },
   z2_many: { front: `<g fill="#fff6a0" stroke="#e0a800" stroke-width="1"><polygon class="twinkle" transform="translate(130 30)" points="0,-9 3,-3 9,-3 4,2 6,8 0,5 -6,8 -4,2 -9,-3 -3,-3"/><polygon class="twinkle" transform="translate(212 40)" points="0,-9 3,-3 9,-3 4,2 6,8 0,5 -6,8 -4,2 -9,-3 -3,-3"/></g>` },
   z2_few:  { front: `<path d="M158 48L162 26L172 40L178 22L184 40L194 26L198 48Z" fill="#ffd23f" stroke="#c9a400" stroke-width="2.5"/>` },
-  z3_many: { front: `<circle class="gum" cx="218" cy="92" r="8" fill="#ff9ac4" stroke="#d65a93" stroke-width="2"/>`, shades: true },
+  z3_many: { front: `<circle class="gum" cx="210" cy="92" r="7" fill="#ff9ac4" stroke="#d65a93" stroke-width="2"/>`, shades: true },
   z4_many: { back: `<path class="cape" d="M64 70Q22 112 42 162L104 162Q124 112 112 70Z" fill="#b71c1c" stroke="#7a0f0f" stroke-width="3"/>`, front: `<path d="M158 50L198 50L196 58L160 58Z" fill="#2a2a33"/><path d="M160 52L152 24L174 46Z" fill="#7a1230" stroke="#000" stroke-width="2"/><path d="M196 52L204 24L182 46Z" fill="#7a1230" stroke="#000" stroke-width="2"/>` },
-  z4_few:  { back: `<g fill="#3b1a5a"><circle class="smoke" cx="40" cy="120" r="20" opacity=".55"/><circle class="smoke" cx="120" cy="160" r="22" opacity=".55" style="animation-delay:.7s"/><circle class="smoke" cx="170" cy="130" r="16" opacity=".5" style="animation-delay:1.3s"/></g>`, glow: true },
+  z4_few:  { back: `<g fill="#3b1a5a"><circle class="smoke" cx="40" cy="120" r="20" opacity=".55"/><circle class="smoke" cx="120" cy="160" r="22" opacity=".55" style="animation-delay:.7s"/><circle class="smoke" cx="170" cy="130" r="16" opacity=".5" style="animation-delay:1.3s"/></g>` },
 };
 
-function sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep) {
+function sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep, headCore, fpHTML, babyHeadAttr) {
   const S = sil ? { ...SIL } : f;
   const far = sil ? SIL.base : (ci === 4 && !isAlien ? '#dedede' : f.dark);
   const ex = (isAlien ? PROPS_SIDE.alien : (adultId && PROPS_SIDE[adultId])) || {};
@@ -934,30 +1056,31 @@ function sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep) {
   const dot = `<circle cx="190" cy="70" r="9.5" fill="${eyeCol}" stroke="${S.line}" stroke-width="1.4"/><circle cx="191" cy="70" r="5.6" fill="#111"/><circle cx="188" cy="66" r="2.8" fill="#fff"/><circle cx="193" cy="74" r="1.3" fill="#fff"/>`;
   const arc = up => `<path d="M182 ${up ? 73 : 69} q8 ${up ? -10 : 9} 16 0" fill="none" stroke="${S.line}" stroke-width="3.2" stroke-linecap="round"/>`;
   const eyes = sil ? '' : `<g class="eyes fe-n">${dot}</g>
+    <g class="fe fe-heart"><path transform="translate(190 72) scale(.95)" d="M0 -3C-7 -12 -15 -1 0 10C15 -1 7 -12 0 -3Z" fill="#ff3d6e" stroke="#c4234c" stroke-width="1.5"/></g>
     <g class="fe fe-happy">${arc(true)}</g><g class="fe fe-sleep">${arc(false)}</g>
     <g class="fe fe-wide"><circle cx="190" cy="70" r="9" fill="#fff" stroke="${S.line}" stroke-width="2"/><circle cx="192" cy="70" r="3.4" fill="#111"/></g>
     <g class="fe fe-angry">${dot}<path d="M180 59L200 66" stroke="${S.line}" stroke-width="3.4" stroke-linecap="round"/></g>
     <g class="fe fe-spiral"><circle cx="190" cy="70" r="9" fill="#fff" stroke="${S.line}" stroke-width="1.5"/><path d="M190 70a1.6 1.6 0 1 1 3.2 0a3.6 3.6 0 1 1-7.2 0a5.6 5.6 0 1 1 11.2 0" fill="none" stroke="#7a4aa0" stroke-width="1.6"/></g>`;
   const shades = ex.shades ? `<rect x="178" y="61" width="30" height="17" rx="7" fill="#111"/><path d="M178 68L152 64" stroke="#111" stroke-width="3"/><path d="M183 66l8-2" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/>` : '';
-  const glow = ex.glow ? `<circle cx="190" cy="70" r="12" fill="#ff2a2a" opacity=".3"/><circle cx="190" cy="70" r="7" fill="#ff2a2a"/><circle cx="190" cy="70" r="2.4" fill="#220"/>` : '';
+  const glow = '';
   const mouthStroke = `fill="none" stroke="${S.line}" stroke-width="2.6" stroke-linecap="round"`;
-  const mouths = sil ? '' : `<g class="fm fm-n"><path d="M210 88v3M210 91q-4 5-9 1M210 91q4 5 9 1" ${mouthStroke}/></g>
-    <g class="fm fm-chew"><path d="M200 89q8 14 20 2z" fill="#7a2030" stroke="${S.line}" stroke-width="2"/><ellipse cx="210" cy="95" rx="5" ry="3" fill="#ff7f95"/></g>
-    <g class="fm fm-tongue"><path d="M212 86q-5 7-12 5" ${mouthStroke}/><path d="M203 91q4 13 9 0z" fill="#ff7f95" stroke="${S.line}" stroke-width="1.6"/></g>`;
-  const nose = sil ? '' : `<ellipse cx="211" cy="83" rx="4.6" ry="3.4" fill="#ff8fa3" stroke="${S.line}" stroke-width="1.2"/>`;
-  const whisk = sil ? '' : `<path d="M196 88l-26-6M196 93l-26 2M196 98l-24 10" stroke="${S.whisk}" stroke-width="2" opacity=".75" stroke-linecap="round" fill="none"/>`;
-  const blush = sil ? '' : `<circle cx="186" cy="90" r="9" fill="#ff8aa0" opacity=".42" class="sBlushBase"/><circle class="sBlush" cx="186" cy="90" r="9" fill="#ff8aa0" opacity=".55"/>`;
+  const mouths = sil ? '' : `<g class="fm fm-n"><path d="M201 88v3M201 91q-4 5-9 1M201 91q4 5 9 1" ${mouthStroke}/></g>
+    <g class="fm fm-chew"><path d="M192 89q7 13 17 2z" fill="#7a2030" stroke="${S.line}" stroke-width="2"/><ellipse cx="201" cy="95" rx="4.5" ry="3" fill="#ff7f95"/></g>
+    <g class="fm fm-tongue"><path d="M202 88v3M202 91q-4 5-9 1M202 91q4 5 9 1" ${mouthStroke}/><path d="M197 94q5 13 9 0z" fill="#ff7f95" stroke="${S.line}" stroke-width="1.6"/></g>`;
+  const nose = sil ? '' : `<ellipse cx="205" cy="83" rx="4.4" ry="3.2" fill="#ff8fa3" stroke="${S.line}" stroke-width="1.2"/>`;
+  const whisk = sil ? '' : `<path d="M192 88l-24-6M192 93l-24 2M192 98l-22 10" stroke="${S.whisk}" stroke-width="2" opacity=".75" stroke-linecap="round" fill="none"/>`;
+  const blush = sil ? '' : `<circle cx="190" cy="90" r="9" fill="#ff8aa0" opacity=".42" class="sBlushBase"/><circle class="sBlush" cx="190" cy="90" r="9" fill="#ff8aa0" opacity=".55"/>`;
   const babyT = o.baby ? `transform="translate(120 172) scale(.62) translate(-120 -172)"` : '';
   const cls = ['cat', 's', keep, o.left ? 'left' : ''].join(' ');
   return `<svg class="${cls}" viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <clipPath id="${uid}sb"><ellipse cx="108" cy="108" rx="54" ry="34"/></clipPath>
-    <clipPath id="${uid}sh"><ellipse cx="176" cy="76" rx="38" ry="33"/></clipPath>
+    <clipPath id="${uid}h"><ellipse cx="100" cy="88" rx="44" ry="38"/></clipPath>
   </defs>
   <ellipse cx="120" cy="171" rx="${o.baby ? 62 : 84}" ry="7" fill="rgba(0,0,0,.14)"/>
   <g class="sflip"><g ${babyT}><g class="sroot">
     ${ex.back || ''}
-    <g class="sTail">
+    <g class="sLow"><g class="sTail">
       <path d="M56 110C14 124 4 70 34 48" fill="none" stroke="${S.line}" stroke-width="17" stroke-linecap="round"/>
       <path d="M56 110C14 124 4 70 34 48" fill="none" stroke="${S.base}" stroke-width="11" stroke-linecap="round"/>
       ${ci === 4 && !sil && !isAlien ? `<path d="M16 70C20 58 28 52 34 48" fill="none" stroke="#222" stroke-width="11" stroke-linecap="round"/>` : ''}
@@ -968,19 +1091,9 @@ function sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep) {
       <ellipse cx="108" cy="108" rx="54" ry="34" fill="${S.base}" ${sw}/>
       <g clip-path="url(#${uid}sb)">${bodyPat}<ellipse cx="110" cy="138" rx="40" ry="12" fill="${S.belly}"/></g>
     </g>
-    ${hind('sH1', 80, S.base)}${fore('sF1', 144, S.base)}
+    ${hind('sH1', 80, S.base)}${fore('sF1', 144, S.base)}</g>
     <g class="sPaws"><ellipse cx="176" cy="164" rx="15" ry="8" fill="${S.base}" ${sw}/><ellipse cx="198" cy="165" rx="14" ry="7.5" fill="${S.base}" ${sw}/><ellipse cx="68" cy="150" rx="30" ry="22" fill="${S.base}" ${sw}/><ellipse cx="100" cy="165" rx="14" ry="7" fill="${S.base}" ${sw}/></g>
-    <g class="sHead"><g transform="translate(176 84) scale(${o.baby ? 1.34 : 1.2}) translate(-176 -80)">
-      <path d="M146 62Q142 24 154 22Q172 28 188 46Z" fill="${S.base}" ${sw} stroke-linejoin="round"/>
-      <path d="M180 44Q198 24 208 24Q216 36 214 64Z" fill="${S.base}" ${sw} stroke-linejoin="round"/>
-      <path d="M152 48Q151 34 156 32Q166 36 174 44Z" fill="${S.ear}"/>
-      <path d="M190 44Q200 34 206 34Q209 42 208 54Z" fill="${S.ear}"/>
-      <ellipse cx="176" cy="76" rx="38" ry="33" fill="${S.base}" ${sw}/>
-      <g clip-path="url(#${uid}sh)">${headPat}</g>
-      <ellipse cx="205" cy="90" rx="15" ry="12" fill="${S.belly}" opacity=".9"/>
-      ${blush}${whisk}${eyes}${glow}${shades}${nose}${mouths}
-      ${ex.front || ''}
-    </g></g>
+    <g class="sHead"><g transform="translate(172 86) scale(${o.baby ? 1 : .92}) translate(-100 -88)"><g ${babyHeadAttr}>${headCore}</g><g class="fp">${fpHTML}</g></g></g>
   </g></g></g>
 </svg>`;
 }
@@ -1145,10 +1258,28 @@ $('btn-sound').addEventListener('click', () => {
 const SCREENS = ['start', 'game', 'result', 'dex', 'help'];
 let busy = false;           // 진화·외계냥 연출 중
 
+// 15번 다 키웠는데 성묘 판정이 저장되기 전에 새로고침한 경우, 지금 판정해서 마무리
+function settlePending() {
+  const cat = state.cat;
+  if (cat.color === null || cat.adult || cat.steps < MAX_STEPS) return false;
+  if (cat.alien) cat.adult = 'alien';
+  else {
+    cat.adult = judgeAdult(cat);
+    const got = state.dex[cat.adult] || (state.dex[cat.adult] = []);
+    if (!got.includes(cat.color)) got.push(cat.color);
+  }
+  save();
+  return true;
+}
+
 function show(name) {
   if (!SCREENS.includes(name)) name = 'start';
+  if (busy && (name === 'start' || name === 'dex' || name === 'help')) return;   // 15번째 연출 중에는 다른 화면으로 못 감
+  if (!busy && settlePending()) name = 'result';                                  // 판정 전에 새로고침한 경우: 지금 판정
   if (name === 'game' && state.cat.alien && state.cat.adult && !busy) name = 'result';  // 외계냥은 연출 뒤 떠남
   state.screen = name;
+  document.body.classList.toggle('on-start', name === 'start');
+  $('modal').classList.remove('show');
   if (name !== 'help') stopHelp();
   if (name === 'dex') renderDex();
   if (name === 'game') enterGame();
@@ -1203,8 +1334,8 @@ function fx(list) {
 }
 
 const PROP_IDS = ['p-bowl', 'p-toy', 'p-hand', 'p-leaf', 'p-kiss', 'p-slash'];
-const POSES = ['busy', 'walk', 'run', 'eat', 'sniff', 'belly', 'stalk', 'leap', 'swipe', 'back', 'loaf', 'kiss', 'pet', 'dance', 'yawn', 'p-sleep',
-  'e-happy', 'e-sleep', 'e-spiral', 'e-wide', 'e-angry', 'm-chew', 'm-open', 'm-tongue', 'm-none', 'blush'];
+const POSES = ['busy', 'walk', 'fwalk', 'scratch', 'run', 'eat', 'sniff', 'belly', 'stalk', 'leap', 'swipe', 'back', 'loaf', 'kiss', 'pet', 'dance', 'yawn', 'p-sleep',
+  'e-happy', 'e-sleep', 'e-spiral', 'e-wide', 'e-angry', 'e-heart', 'm-chew', 'm-open', 'm-tongue', 'm-none', 'blush'];
 let seqTimers = [], seqAnims = [], acting = false, cx = 0;
 const svgEl = () => $('cat-holder').querySelector('svg');
 
@@ -1226,6 +1357,7 @@ function moveX(x, ms, easing) {                 // 고양이를 옆으로 걸어
 function resetSeq() {
   seqTimers.forEach(clearTimeout); seqTimers = [];
   seqAnims.forEach(a => { try { a.cancel(); } catch (e) {} }); seqAnims = [];
+  $('scratch').classList.remove('on'); $('house').classList.remove('shake');
   cx = 0;
   if (seqView) { seqView = false; holderKey = null; }
   PROP_IDS.forEach(id => { $(id).style.display = 'none'; });
@@ -1259,25 +1391,16 @@ const MOTION_SEQ = {
     });
     return { text: n >= 3 ? '냠냠… 배부르다냥! (배를 통통 두드림)' : '냠냠냠', total: t + 1500 };
   },
-  // 캣닢: 냄새를 맡고, 발라당 누워서 배를 보이며 이리저리 구름
+  // 캣닢: 냄새를 맡고, 벌러덩 누워 배를 보이며 하트눈으로 제자리에서 다리만 버둥버둥 (몸은 움직이지 않음)
   nip() {
     const leaf = $('p-leaf'); leaf.style.display = 'block';
     A(leaf, [{ transform: 'translateY(-420%) rotate(0)', opacity: 1 }, { transform: 'translateY(0) rotate(25deg)', opacity: 1 }], 600, { easing: 'ease-in' });
     setView('side'); pose(['busy', 'sniff', 'e-wide']);
-    at(700, () => { pose(['e-spiral', 'm-tongue', 'blush'], ['e-wide', 'sniff']); fx(['🌀']); });
-    at(1300, () => { A(leaf, [{ opacity: 1 }, { opacity: 0 }], 300); pose(['back']); });          // 발라당
-    at(1500, () => {
-      const m = $('cat-motion'); m.style.transformOrigin = '50% 85%';
-      A(m, [
-        { transform: 'translateX(0) rotate(0deg)' },
-        { transform: 'translateX(14%) rotate(-12deg)', offset: .18 },
-        { transform: 'translateX(30%) rotate(12deg)', offset: .4 },
-        { transform: 'translateX(8%) rotate(-12deg)', offset: .62 },
-        { transform: 'translateX(-14%) rotate(12deg)', offset: .84 },
-        { transform: 'translateX(0) rotate(0deg)' }], 2300, { easing: 'ease-in-out' });
-    });
-    at(3900, () => { pose([], ['back']); });
-    return { text: '발라당 누워서 데굴데굴 뒹군다', total: 4800 };
+    at(800, () => { A(leaf, [{ opacity: 1 }, { opacity: 0 }], 300); pose(['back', 'e-heart', 'm-open', 'blush'], ['e-wide', 'sniff']); fx(['💗', '💗']); });
+    at(1700, () => fx(['💗', '💕']));
+    at(2600, () => fx(['💗', '💗']));
+    at(3500, () => pose([], ['back']));
+    return { text: '캣닢에 취해 발라당! 하트눈으로 다리를 버둥버둥', total: 4300 };
   },
   // 놀아주기: 장난감을 노려보고 엉덩이를 흔들다 점프, 신나서 달려감
   play() {
@@ -1295,21 +1418,26 @@ const MOTION_SEQ = {
     at(3500, () => { setView('side'); pose(['busy', 'walk', 'e-happy']); moveX(0, 700, 'ease-out'); });
     return { text: '신나서 우다다! 사냥 성공', total: 4300 };
   },
-  // 산책: 옆모습으로 네 발로 도망가거나, 앞발로 휙휙 할퀸다
+  // 산책: 앞을 보고 뒤뚱뒤뚱 다가와 점점 커지고, 정면에서 확 할퀴면 화면에 긁힌 자국이 남는다
   walk() {
-    if (Math.random() < .5) {
-      setView('side'); pose(['busy', 'run', 'e-wide', 'm-open']); moveX(190, 1000, 'ease-in'); fx(['💨', '💨']);
-      at(1100, () => moveX(-190, 10));
-      at(1600, () => { pose(['walk'], ['run', 'e-wide', 'm-open']); moveX(0, 1400, 'ease-out'); });
-      return { text: '도망갔다!', total: 3200 };
-    }
-    setView('side'); pose(['busy', 'swipe', 'e-angry', 'm-open']);
-    at(300, () => {
-      const sl = $('p-slash'); sl.style.display = 'block';
-      A(sl, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .25 }, { transform: 'scale(1.05)', opacity: 1, offset: .7 }, { transform: 'scale(1.1)', opacity: 0 }], 1100);
+    const m = $('cat-motion'); m.style.transformOrigin = '50% 100%';
+    pose(['busy', 'fwalk', 'e-angry']);
+    A(m, [
+      { transform: 'translateY(-22%) scale(.4)', opacity: 0 },
+      { transform: 'translateY(-14%) scale(.55)', opacity: 1, offset: .12 },
+      { transform: 'translateY(2%) scale(1.7)', opacity: 1 }], 2300, { easing: 'ease-in' });
+    at(2300, () => pose(['scratch', 'still', 'e-angry', 'm-open']));
+    at(2300 + 330, () => {
+      const sc = $('scratch'); sc.classList.remove('on'); void sc.offsetWidth; sc.classList.add('on');
+      const g = $('house'); g.classList.add('shake'); setTimeout(() => g.classList.remove('shake'), 450);
       fx(['💢']);
     });
-    return { text: '할퀴었다!', total: 2000 };
+    at(2950, () => pose([], ['scratch', 'm-open']));
+    at(4100, () => {
+      pose([], ['still']);
+      A(m, [{ transform: 'translateY(2%) scale(1.7)', opacity: 1 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], 700, { easing: 'ease-out' });
+    });
+    return { text: '다가와서 박박! 화면을 할퀴었다', total: 5000 };
   },
   // 뽀뽀: 얼굴을 뒤로 빼고 앞발 하나로 얼굴을 쓱쓱 닦아 밀어낸다
   kiss() {
@@ -1559,6 +1687,7 @@ function renderGame() {
     }
   }
   actionsBox.querySelectorAll('button').forEach(b => b.disabled = c.color === null || busy || acting);
+  document.querySelectorAll('#screen-game [data-go]').forEach(b => b.disabled = busy);
 }
 
 /* ===== 결과 화면 ===== */
@@ -1668,14 +1797,17 @@ function renderDex() {
 
 $('btn-new-cat').addEventListener('click', () => {
   if (busy) return;
-  if (confirm('새로운 고양이를 받으시겠습니까?')) receiveNewCat();
+  $('modal').classList.add('show');
 });
+$('modal-yes').addEventListener('click', () => { $('modal').classList.remove('show'); receiveNewCat(); });
+$('modal-no').addEventListener('click', () => $('modal').classList.remove('show'));
 $('btn-bye').addEventListener('click', receiveNewCat);   // 외계냥은 떠나고 보통 택배로
 $('btn-yes').addEventListener('click', receiveNewCat);
 $('btn-no').addEventListener('click', () => show('game'));  // 성묘 유지
 
 /* ===== 시작 ===== */
-$('title-cat').innerHTML = catSVG({ color: 0, adult: 'z2_many' });
+$('house').appendChild($('scratch'));
+$('title-cat').innerHTML = catSVG({ color: 0, cls: 'kiss e-sleep blush' });
 $('alien-area').innerHTML = catSVG({ alien: true, adult: 'alien' });
 renderSound();
 if (state.screen === 'help') state.screen = 'start';
