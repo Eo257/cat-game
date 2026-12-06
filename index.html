@@ -5,139 +5,602 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>고양이 키우기</title>
 <style>
-  /* 1단계: 자리 잡기(레이아웃)만. 색·그림·모션은 3단계. */
-  .screen { display: none; }
+  /* ===== 공통 ===== */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #fff3df; color: #5a4030; }
+  .screen { display: none; min-height: 100vh; padding: 18px 18px 70px; }
   .screen.active { display: block; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; padding: 10px 16px; background: #fff; color: #5a4030; box-shadow: 0 3px 0 #e0c9a6; transition: transform .1s; }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #e0c9a6; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
+  svg { overflow: visible; }
 
-  .game-layout { display: flex; }
-  #house { flex: 1; min-height: 360px; border: 1px solid; position: relative; }
-  #cat-area { position: absolute; left: 50%; bottom: 20px; }
-  #cat-msg { position: absolute; left: 12px; top: 12px; }
-  #gauge-wrap { width: 80px; margin-left: 48px; }   /* 고양이 화면과 간격 */
-  #gauge { position: relative; height: 360px; width: 20px; border: 1px solid; }
-  #gauge-marker { position: absolute; width: 100%; top: 50%; }
-  #gauge-mid { position: absolute; left: 32px; top: 50%; transform: translateY(-50%); }  /* 평온: 게이지 가운데 */
-  .gauge-end { height: 24px; }
-  #actions { display: grid; grid-template-columns: repeat(4, 1fr); }
+  /* ===== 시작 ===== */
+  #screen-start { text-align: center; background: radial-gradient(circle at 50% 0, #ffeccd, #fff3df 60%); }
+  #screen-start .wrap { padding-top: 5vh; }
+  #title-cat { width: 210px; margin: 0 auto; animation: bob 2.6s ease-in-out infinite; }
+  #screen-start h1 { font-size: 52px; margin: 6px 0 22px; color: #ff8a5c; text-shadow: 0 4px 0 #ffd7b8; letter-spacing: 2px; }
+  .menu button { display: block; width: 240px; margin: 14px auto; font-size: 21px; padding: 14px; background: #ffb48a; color: #fff; box-shadow: 0 5px 0 #e8895a; font-weight: bold; }
+  .menu button.sub { background: #ffd36e; box-shadow: 0 5px 0 #e0b04a; }
+  .menu button.sub2 { background: #8fd0ff; box-shadow: 0 5px 0 #5fa8dd; }
 
-  /* 게임설명: 외계고양이 + 말풍선 자리 */
-  #help-stage { display: flex; align-items: flex-start; }
-  #alien-area { width: 160px; min-height: 160px; border: 1px solid; }
-  #speech-area { flex: 1; margin-left: 24px; }
-  #speech-bubble { border: 1px solid; padding: 12px; min-height: 80px; margin-bottom: 12px; }
+  /* ===== 키우기 ===== */
+  .game-layout { display: flex; align-items: flex-start; }
+  #house { position: relative; flex: 1; min-width: 0; aspect-ratio: 640 / 440; border-radius: 18px; overflow: hidden; background: #ffe8c8; box-shadow: 0 6px 0 #d8b98a, 0 12px 26px rgba(90,60,30,.15); }
+  #house > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  #cat-wrap { position: absolute; left: 50%; bottom: 5%; width: 36%; transform: translateX(-50%); z-index: 3; }
+  #cat-motion { position: relative; transform-origin: 50% 100%; }
+  #cat-holder { position: relative; z-index: 2; transform-origin: 50% 100%; }
+  #cat-holder svg, #box-holder svg { width: 100%; display: block; }
+  #box-holder { position: absolute; left: 0; bottom: 0; width: 100%; z-index: 1; transition: opacity .5s, transform .5s; }
+  #box-holder.gone { opacity: 0; transform: translateY(14px) scale(.9); pointer-events: none; }
+  #box-holder:not(.open):not(.gone) { animation: boxShake 1s infinite; }
+  #box-holder .flapL { transform-origin: 30px 66px; transition: transform .35s; }
+  #box-holder .flapR { transform-origin: 170px 66px; transition: transform .35s; }
+  #box-holder.open .flapL { transform: rotate(-105deg); }
+  #box-holder.open .flapR { transform: rotate(105deg); }
+  #cat-holder.pop { animation: jumpOut 1s ease-out both; }
+  #cat-msg { position: absolute; left: 12px; top: 12px; z-index: 6; background: #fff; border-radius: 16px; padding: 7px 14px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  #cat-msg:empty { display: none; }
+  #cat-msg.say { animation: sayIn .35s ease-out; }
+  #fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+  #fx span { position: absolute; font-size: 28px; animation: floatUp 1.4s ease-out forwards; }
+  #house-bubble { position: absolute; left: 50%; top: 46%; transform: translateX(-50%); z-index: 8; background: #fff; border-radius: 18px; padding: 9px 16px; font-weight: bold; box-shadow: 0 3px 0 rgba(0,0,0,.15); white-space: nowrap; display: none; }
+  #house-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  #house.ufo-on #house-bubble.show { display: block; }
 
-  #dex-viewer { width: 320px; min-height: 220px; margin: 16px auto; border: 1px solid; text-align: center; padding: 12px; }
-  #dex-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-  .dex-slot { min-height: 90px; }
+  /* 우주선 연출(외계냥) */
+  #ufo { position: absolute; left: 41%; width: 18%; top: -30%; z-index: 2; opacity: 0; }
+  #beam { position: absolute; left: 33%; width: 34%; top: 14%; height: 80%; z-index: 2; opacity: 0; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(255,255,230,.95), rgba(255,255,200,.45)); }
+  #house.ufo-on #ufo { animation: ufoIn 1.4s ease-out forwards; }
+  #house.ufo-on #beam { animation: beamOn 1s 1.2s ease-out forwards, beamFlicker .6s 2.2s infinite alternate; }
+  #house.ufo-leave #ufo { animation: ufoOut 1.1s ease-in forwards; }
+  #house.ufo-leave #beam { animation: none; opacity: 0; transition: opacity .3s; }
+  #ufo .lights circle { animation: blink .6s infinite alternate; }
+  #cat-motion.beamup { animation: beamUp 2s ease-in forwards; }
 
-  /* 항상 보이는 버튼 자리: 오른쪽 아래 */
-  #btn-new-cat { position: fixed; right: 16px; bottom: 16px; }
+  /* 날씨 (창문) */
+  .sk1 { stop-color: #8fd0ff; transition: stop-color 1.2s; } .sk2 { stop-color: #e6f7ff; transition: stop-color 1.2s; }
+  #house.w-cloudy .sk1 { stop-color: #aeb9c6; } #house.w-cloudy .sk2 { stop-color: #dfe5ea; }
+  #house.w-rainy .sk1 { stop-color: #7b8794; } #house.w-rainy .sk2 { stop-color: #b9c3cd; }
+  #house.w-stormy .sk1 { stop-color: #3f4658; } #house.w-stormy .sk2 { stop-color: #7a8294; }
+  .w-sun, .w-cl-light, .w-cl-dark { opacity: 0; transition: opacity 1.2s; }
+  #house.w-sunny .w-sun, #house.w-sunny .w-cl-light { opacity: 1; }
+  #house.w-cloudy .w-cl-dark, #house.w-rainy .w-cl-dark, #house.w-stormy .w-cl-dark { opacity: 1; }
+  .w-cl-dark .cd { fill: #b4bdc8; transition: fill 1.2s; }
+  #house.w-rainy .w-cl-dark .cd { fill: #8794a3; }
+  #house.w-stormy .w-cl-dark .cd { fill: #565f70; }
+  #wfx { position: absolute; left: 36.875%; top: 9.09%; width: 26.25%; height: 36.36%; overflow: hidden; z-index: 1; pointer-events: none; }
+  #wfx::before { content: ""; position: absolute; left: 47.6%; top: 0; width: 4.8%; height: 100%; background: #fff; z-index: 3; }
+  #wfx::after { content: ""; position: absolute; left: 0; top: 47.5%; width: 100%; height: 5%; background: #fff; z-index: 3; }
+  #wfx .rain { display: none; position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='48'%3E%3Cpath d='M8 2l-3 14M20 26l-3 14' stroke='%23d6e8ff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); animation: rainFall .45s linear infinite; }
+  #wfx .rain.b { background-size: 36px 72px; animation-duration: .7s; opacity: .7; }
+  #house.w-rainy #wfx .rain, #house.w-stormy #wfx .rain { display: block; }
+  #wfx .bolt-svg { display: none; position: absolute; left: 20%; top: 0; width: 60%; height: 100%; }
+  #wfx.bolt { background: rgba(255,255,235,.82); }
+  #wfx.bolt .bolt-svg { display: block; }
+
+  /* 기분 게이지 */
+  #gauge-wrap { width: 84px; margin-left: clamp(14px, 4vw, 52px); text-align: center; flex-shrink: 0; }
+  #gauge { position: relative; height: clamp(200px, 38vw, 300px); width: 24px; margin: 4px auto; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 0 0 2px #d8b98a, 0 3px 6px rgba(0,0,0,.15);
+           background: linear-gradient(to bottom, #ffd400 0%, #ffec85 22%, #f7f4ea 50%, #ff9d8f 78%, #e53935 100%); }
+  #gauge-marker { position: absolute; left: -9px; width: 36px; height: 12px; top: 50%; transform: translateY(-50%); border-radius: 8px; background: #5a4030; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: top .5s cubic-bezier(.3,1.4,.5,1); }
+  #gauge-mid { position: absolute; left: 36px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: bold; color: #7a8a6a; }
+  .gauge-end { height: 34px; font-size: 28px; line-height: 34px; }
+  #zone-now { font-size: 12px; margin-top: 6px; color: #8a6e55; }
+  #progress-box { text-align: right; }
+  #progress { font-weight: bold; font-size: 18px; }
+  .pbar { width: 160px; height: 10px; background: #f0dcbc; border-radius: 6px; overflow: hidden; margin-top: 4px; margin-left: auto; }
+  .pbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb48a, #ff8a5c); transition: width .4s; }
+
+  #actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+  #actions button { padding: 12px 6px; font-weight: bold; font-size: 15px; background: var(--bg); box-shadow: 0 4px 0 var(--sh); }
+  #actions button:active:not(:disabled) { box-shadow: 0 1px 0 var(--sh); }
+  #actions button .em { display: block; font-size: 24px; margin-bottom: 2px; }
+
+  /* 진화 번쩍 */
+  #flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, #fff0a8 35%, rgba(255,210,63,.65) 65%, rgba(255,210,63,0) 85%); }
+  #flash.on { animation: flashAnim 1.6s ease-in-out; }
+
+  /* ===== 결과 ===== */
+  #screen-result { text-align: center; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 38%, #fff6c2, #ffe38a 55%, #ffd36e); }
+  #screen-result .rays { position: absolute; left: 50%; top: 36%; width: 900px; height: 900px; margin: -450px 0 0 -450px; background: repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg, rgba(255,255,255,0) 8deg 20deg); animation: spin 24s linear infinite; border-radius: 50%; -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%); }
+  #screen-result .wrap { position: relative; padding-top: 5vh; }
+  #result-cat { width: 300px; margin: 0 auto; }
+  #result-name { font-size: 40px; margin: 8px 0 4px; color: #b9561c; text-shadow: 0 3px 0 #fff, 0 0 18px rgba(255,255,255,.9); }
+  #result-color { font-size: 18px; margin: 0 0 14px; }
+  #result-ask p, #result-alien p { font-size: 20px; font-weight: bold; }
+  #result-ask button, #result-alien button { margin: 6px; padding: 12px 28px; font-size: 18px; font-weight: bold; }
+  #btn-yes, #btn-bye { background: #ffb48a; color: #fff; box-shadow: 0 4px 0 #e8895a; }
+  .reveal { opacity: 0; visibility: hidden; }
+  .play .reveal { animation: fadeUp .8s var(--d, 0s) both; }
+  .play #result-cat { animation: resultPop 1s cubic-bezier(.3,1.5,.5,1) both; }
+
+  /* ===== 게임설명 (우주) ===== */
+  #screen-help { color: #fff; background: radial-gradient(ellipse at 70% 10%, #3a2a78 0%, #151a46 45%, #070a22 100%); position: relative; overflow: hidden; }
+  #screen-help::before, #screen-help::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(2px 2px at 30px 40px, #fff, transparent), radial-gradient(1.5px 1.5px at 110px 120px, #fff, transparent), radial-gradient(2px 2px at 190px 70px, #ffe9a8, transparent), radial-gradient(1.5px 1.5px at 70px 190px, #fff, transparent), radial-gradient(2px 2px at 160px 210px, #cfe3ff, transparent);
+    background-size: 240px 240px; }
+  #screen-help::after { background-size: 170px 170px; background-position: 60px 30px; animation: twinkle 3s infinite alternate; }
+  #screen-help .wrap { position: relative; z-index: 2; }
+  #screen-help h2 { margin: 6px 0 20px; text-align: center; text-shadow: 0 0 14px #8f7bff; }
+  #planet { position: absolute; right: -60px; bottom: 40px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb199, #d96a8a 60%, #7a3a86); box-shadow: inset -20px -20px 40px rgba(0,0,0,.35); z-index: 1; }
+  #planet::after { content: ""; position: absolute; left: -30px; top: 100px; width: 300px; height: 40px; border: 5px solid rgba(255,230,200,.5); border-radius: 50%; transform: rotate(-14deg); }
+  #help-stage { display: flex; align-items: flex-start; gap: 22px; margin-top: 30px; }
+  #alien-area { width: clamp(120px, 24vw, 220px); margin-top: clamp(60px, 8vw, 90px); flex-shrink: 0; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 0 16px rgba(120,255,140,.5)); }
+  #alien-area.talking svg { animation: talk .22s infinite alternate; transform-origin: 50% 100%; }
+  #speech-area { flex: 1; min-width: 0; }
+  #speech-bubble { position: relative; background: #fff; color: #4a3b2a; border-radius: 22px; padding: 22px 26px; min-height: 100px; font-size: 20px; font-weight: bold; line-height: 1.55; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+  #speech-bubble::before { content: ""; position: absolute; left: 14px; bottom: -28px; border-top: 30px solid #fff; border-right: 36px solid transparent; }
+  #btn-help-next { margin-top: 48px; background: #78d86a; color: #1c4a15; font-weight: bold; box-shadow: 0 4px 0 #4fb046; }
+
+  /* ===== 도감 ===== */
+  #dex-viewer { width: 340px; margin: 6px auto 18px; text-align: center; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 #e0c9a6; }
+  #dex-view-pic { width: 200px; margin: 0 auto; min-height: 150px; }
+  #dex-view-pic .q { font-size: 70px; line-height: 160px; }
+  #dex-view-name { font-size: 22px; font-weight: bold; margin: 6px 0 8px; color: #b9561c; }
+  #dex-view-colors { display: flex; gap: 10px; justify-content: center; min-height: 30px; }
+  .cdot { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #cdb89a; }
+  .cdot.c0 { background: #f4a742; } .cdot.c1 { background: #fff; } .cdot.c2 { background: #33333b; } .cdot.c3 { background: #a2a8b0; }
+  .cdot.c4 { background: radial-gradient(circle at 30% 32%, #222 0 28%, transparent 30%), radial-gradient(circle at 72% 72%, #222 0 22%, transparent 24%), #fff; }
+  .cdot:disabled { opacity: .3; filter: grayscale(.6); }
+  .cdot.sel { box-shadow: 0 0 0 3px #ff8a5c; transform: scale(1.12); }
+  #dex-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .dex-slot { position: relative; padding: 8px 4px 10px; min-height: 130px; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #e0c9a6; text-align: center; font-size: 13px; font-weight: bold; }
+  .dex-slot svg { width: 84px; display: block; margin: 0 auto 4px; }
+  .dex-slot.locked { background: #efe4d2; box-shadow: 0 4px 0 #d8c8ae; cursor: default; color: #a89880; }
+  .dex-slot.locked .q { position: absolute; left: 0; right: 0; top: 30px; font-size: 32px; color: #fff; text-shadow: 0 2px 0 #a89880; }
+  .dex-slot.sel { outline: 3px solid #ff8a5c; }
+
+  /* ===== 항상 보이는 버튼 ===== */
+  #btn-new-cat { position: fixed; right: 16px; bottom: 16px; z-index: 20; background: #ffb48a; color: #fff; font-weight: bold; box-shadow: 0 4px 0 #e8895a; }
+  #btn-sound { position: fixed; left: 16px; bottom: 16px; z-index: 20; font-weight: bold; }
+
+  /* ===== 고양이 SVG 안 움직임 ===== */
+  .cat { transform-origin: 50% 100%; }
+  .cat.idle { animation: breathe 3s ease-in-out infinite; }
+  .twinkle, .gum, .bub, .smoke, .blink { transform-box: fill-box; transform-origin: center; }
+  .twinkle { animation: twinkle 1.4s infinite alternate; }
+  .gum { animation: gum 1.8s infinite ease-in-out; }
+  .bub { animation: gum 2.6s infinite ease-in-out; }
+  .smoke { animation: smoke 2.4s infinite ease-in-out; }
+  .blink { animation: blink .8s infinite alternate; }
+  .cape { transform-box: fill-box; transform-origin: 50% 0; animation: cape 1.1s infinite alternate ease-in-out; }
+  .wave { transform-origin: 150px 150px; animation: wave .45s infinite alternate ease-in-out; }
+  .m-golden { animation: mFloat 3s ease-in-out infinite; }
+  .m-escape { animation: mSneak 2.2s ease-in-out infinite; }
+  .m-feed5 { animation: mBellyBob 1s ease-in-out infinite; }
+  .m-nip5 { animation: mWobble 1.6s ease-in-out infinite; }
+  .m-play5 { animation: mPounce 1.4s ease-in-out infinite; }
+  .m-walk5 { animation: mPatrol 3s ease-in-out infinite; }
+  .m-kiss5 { animation: mRub 1.4s ease-in-out infinite; }
+  .m-pet5 { animation: mPurr .12s linear infinite alternate; }
+  .m-dance5 { animation: mDance .6s ease-in-out infinite alternate; }
+  .m-sleep5 { animation: breathe 2.6s ease-in-out infinite; }
+  .m-z0_many { animation: mHop .7s ease-in-out infinite; }
+  .m-z0_few { animation: mDash 1.1s ease-in-out infinite alternate; }
+  .m-z1_many { animation: mSway 1.8s ease-in-out infinite; }
+  .m-z1_few { animation: mTilt 1.2s ease-in-out infinite alternate; }
+  .m-z2_many { animation: mFloat 3.4s ease-in-out infinite; }
+  .m-z2_few { animation: mTurn 3s ease-in-out infinite; }
+  .m-z3_many { animation: mSway 2.6s ease-in-out infinite; }
+  .m-z3_few { animation: mHuff 1.6s ease-in-out infinite; }
+  .m-z4_many { animation: mPulse 1.4s ease-in-out infinite; }
+  .m-z4_few { animation: mWobble 2.2s ease-in-out infinite; }
+  .m-alien { animation: mFloat 2.6s ease-in-out infinite; }
+
+  /* ----- 고양이 부위별 포즈 ----- */
+  .cat .head, .cat .fp { transform-origin: 100px 112px; }
+  .cat .torso { transform-origin: 100px 190px; }
+  .cat .legL { transform-origin: 86px 162px; } .cat .legR { transform-origin: 114px 162px; }
+  .cat .hindL { transform-origin: 68px 184px; } .cat .hindR { transform-origin: 132px 184px; }
+  .cat .tail { transform-origin: 142px 176px; animation: tailWag 2.8s ease-in-out infinite; }
+  .cat .armL { transform-origin: 70px 125px; } .cat .armR { transform-origin: 130px 125px; }
+  .cat .pushpaw { transform-origin: 100px 150px; }
+  .cat .eyes { transform-origin: 100px 88px; animation: blinkEye 5s infinite; }
+  .cat .head, .cat .fp, .cat .torso, .cat .legL, .cat .legR { transition: transform .5s ease; }
+  .cat.busy { animation: none !important; }
+  .cat .armL, .cat .armR, .cat .pushpaw, .cat .chk2 { display: none; }
+  .cat .fe, .cat .fm-chew, .cat .fm-tongue { display: none; }
+  .cat.e-happy .fe-n, .cat.e-sleep .fe-n, .cat.e-spiral .fe-n, .cat.e-wide .fe-n, .cat.e-angry .fe-n { display: none; }
+  .cat.e-happy .fe-happy, .cat.e-sleep .fe-sleep, .cat.e-spiral .fe-spiral, .cat.e-wide .fe-wide, .cat.e-angry .fe-angry { display: inline; }
+  .cat.keep .fe { display: none !important; } .cat.keep .fe-n { display: inline !important; }
+  .cat.m-chew .fm-chew, .cat.m-open .fm-chew { display: inline; }
+  .cat.m-chew .fm-chew { animation: chewMouth .32s steps(1) infinite; }
+  .cat.m-tongue .fm-tongue { display: inline; }
+  .cat.m-none .fm-n { display: none; }
+  .cat.blush .chk2 { display: inline; }
+
+  /* 걷기 / 달리기 */
+  .cat.walk .legL, .cat.run .legL, .cat.walk .hindR, .cat.run .hindR { animation: stepL .38s ease-in-out infinite; }
+  .cat.walk .legR, .cat.run .legR, .cat.walk .hindL, .cat.run .hindL { animation: stepL .38s ease-in-out infinite .19s; }
+  .cat.run .legL, .cat.run .hindR { animation-duration: .2s; } .cat.run .legR, .cat.run .hindL { animation-duration: .2s; animation-delay: .1s; }
+  .cat.walk .torso { animation: bodyBob .38s ease-in-out infinite; }
+  .cat.run .torso { animation: bodyBob .2s ease-in-out infinite; }
+  .cat.walk .head, .cat.walk .fp { animation: headBob .38s ease-in-out infinite; }
+  .cat.run .head, .cat.run .fp { animation: headBob .2s ease-in-out infinite; }
+  /* 사료: 고개를 숙이고 냠냠, 배가 부르면 배를 두드림 */
+  .cat.eat .head, .cat.eat .fp { animation: eatBob .32s ease-in-out infinite alternate; }
+  .cat.eat .torso { transform: scaleY(.95); }
+  .cat.belly .head, .cat.belly .fp { transform: rotate(-4deg); }
+  .cat.belly .legR { display: none; }
+  .cat.belly .armR { display: inline; animation: bellyTap .3s ease-in-out infinite alternate; }
+  .cat.belly .torso { animation: bellyPulse .3s ease-in-out infinite alternate; }
+  /* 놀아주기: 장난감을 눈으로 쫓고, 낮게 엎드려 엉덩이를 흔들다 덮침 */
+  .cat.stalk .torso { transform: scaleY(.88); }
+  .cat.stalk .hindL, .cat.stalk .hindR { animation: wiggle .16s ease-in-out infinite alternate; }
+  .cat.track .head, .cat.track .fp { animation: trackHead 1.5s ease-in-out both; }
+  .cat.pounce .armL { display: inline; animation: pounceL .5s ease-out forwards; }
+  .cat.pounce .armR { display: inline; animation: pounceR .5s ease-out forwards; }
+  /* 할퀴기 / 앞발로 밀기 */
+  .cat.scratch .armR { display: inline; animation: scratchArm .32s ease-in-out 3; }
+  .cat.kiss .legR { display: none; }
+  .cat .wipepaw { display: none; }
+  .cat.kiss .wipepaw { display: inline; transform-origin: 130px 150px; animation: wipeFace .45s ease-in-out infinite alternate; }
+  .cat.kiss .head, .cat.kiss .fp { transform: rotate(8deg) translateX(6px); }
+  /* 쓰다듬기: 손에 머리를 기댐 (진동 없음) */
+  .cat.pet .head, .cat.pet .fp { animation: petHead 1.6s ease-in-out infinite; }
+  .cat.pet .torso { animation: purrBreath 1.1s ease-in-out infinite; }
+  /* 춤 */
+  .cat.dance .torso { animation: danceTorso .5s ease-in-out infinite alternate; }
+  .cat.dance .head, .cat.dance .fp { animation: danceHead .5s ease-in-out infinite alternate; }
+  .cat.dance .armL { display: inline; animation: armUpL .5s ease-in-out infinite alternate; }
+  .cat.dance .armR { display: inline; animation: armUpR .5s ease-in-out infinite alternate -.25s; }
+  .cat.dance .legL, .cat.dance .legR { display: none; }   /* 두 발로 서서 춤: 팔 2 + 발 2 */
+  .cat.dance .hindL { animation: stepL .5s ease-in-out infinite; } .cat.dance .hindR { animation: stepL .5s ease-in-out infinite .25s; }
+  /* 자기: 엎드려서 식빵 자세 */
+  .cat.yawn .head, .cat.yawn .fp { transform: translateY(-4px) rotate(-3deg); }
+  .cat.p-sleep .torso { animation: loafBreath 3s ease-in-out infinite; }
+  .cat.p-sleep .head, .cat.p-sleep .fp { transform: translateY(46px) rotate(-5deg); }
+  .cat.p-sleep .legL, .cat.p-sleep .legR { transform: translateY(-8px) scaleY(.5); }
+  .cat.p-sleep .tail { animation: none; transform: rotate(-35deg); }
+
+  /* ----- 옆모습 고양이 (네 발로 걷고 달리고 눕는 동작) ----- */
+  .cat.s .sflip { transform-origin: 120px 0; }
+  .cat.s.left .sflip { transform: scaleX(-1); }
+  .cat.s .sroot { transition: transform .45s ease; transform-origin: 120px 112px; }
+  .cat.s .sBody, .cat.s .sHead, .cat.s .sF1, .cat.s .sF2, .cat.s .sH1, .cat.s .sH2, .cat.s .sTail { transition: transform .4s ease, opacity .3s; }
+  .cat.s .sTail { transform-origin: 52px 104px; animation: tailWag 2.8s ease-in-out infinite; }
+  .cat.s .sHead { transform-origin: 150px 90px; }
+  .cat.s .sBody { transform-origin: 112px 134px; }
+  .cat.s .sF1 { transform-origin: 144px 112px; } .cat.s .sF2 { transform-origin: 156px 112px; }
+  .cat.s .sH1 { transform-origin: 78px 104px; }  .cat.s .sH2 { transform-origin: 66px 104px; }
+  .cat.s .sPaws { display: none; }
+  .cat.s .sBlush { display: none; }
+  .cat.s.blush .sBlush { display: inline; }
+  /* 걷기: 대각선 다리가 같이 움직이는 네 발 보행 */
+  .cat.s.walk .sF1, .cat.s.walk .sH2 { animation: legStep .8s linear infinite; }
+  .cat.s.walk .sF2, .cat.s.walk .sH1 { animation: legStep .8s linear infinite -.4s; }
+  .cat.s.walk .sBody { animation: sBob .4s ease-in-out infinite; }
+  .cat.s.walk .sHead { animation: sHeadBob .4s ease-in-out infinite; }
+  /* 달리기(갤럽): 앞다리 둘, 뒷다리 둘이 짝으로 */
+  .cat.s.run .sF1, .cat.s.run .sF2 { animation: legGallop .4s linear infinite; }
+  .cat.s.run .sH1, .cat.s.run .sH2 { animation: legGallop .4s linear infinite -.2s; }
+  .cat.s.run .sBody { animation: sGallop .4s ease-in-out infinite; }
+  .cat.s.run .sHead { animation: sHeadBob .4s ease-in-out infinite; }
+  .cat.s.run .sTail { animation: none; transform: rotate(-24deg); }
+  /* 먹기: 머리를 그릇에 박고 냠냠 */
+  .cat.s.eat .sHead { animation: sEat .34s ease-in-out infinite alternate; }
+  .cat.s.eat .sF1, .cat.s.eat .sF2 { transform: rotate(-8deg); }
+  .cat.s.sniff .sHead { animation: sSniff .5s ease-in-out infinite alternate; }
+  .cat.s.yawn .sHead { transform: rotate(-18deg); }
+  /* 발라당: 배를 보이며 누워 뒹굴 */
+  .cat.s.back .sroot { transform: translateY(-6px) scaleY(-1); }
+  .cat.s.back .sF1, .cat.s.back .sF2 { animation: pawAirF .45s ease-in-out infinite alternate; }
+  .cat.s.back .sH1, .cat.s.back .sH2 { animation: pawAirH .5s ease-in-out infinite alternate; }
+  .cat.s.back .sTail { animation: none; }
+  /* 놀이: 낮게 노려보고 엉덩이 흔들기 → 점프 */
+  .cat.s.stalk .sBody { transform: rotate(5deg); }
+  .cat.s.stalk .sF1, .cat.s.stalk .sF2 { transform: rotate(-50deg) scaleY(.72); }
+  .cat.s.stalk .sHead { animation: sTrack 1.6s ease-in-out both; }
+  .cat.s.stalk .sH1, .cat.s.stalk .sH2 { animation: sWiggle .17s ease-in-out infinite alternate; }
+  .cat.s.stalk .sTail { animation: tailWag .35s ease-in-out infinite; }
+  .cat.s.leap .sF1, .cat.s.leap .sF2 { transform: rotate(-74deg); }
+  .cat.s.leap .sH1, .cat.s.leap .sH2 { transform: rotate(62deg); }
+  .cat.s.leap .sBody { transform: rotate(-10deg); }
+  .cat.s.leap .sHead { transform: rotate(-12deg); }
+  .cat.s.leap .sTail { animation: none; transform: rotate(-40deg); }
+  /* 할퀴기: 앞발로 휙휙 */
+  .cat.s.swipe .sBody { transform: rotate(-7deg); }
+  .cat.s.swipe .sF1 { animation: swipePaw .3s ease-in-out infinite alternate; }
+  /* 엎드려 자기(식빵) */
+  .cat.s.loaf .sF1, .cat.s.loaf .sF2, .cat.s.loaf .sH1, .cat.s.loaf .sH2 { opacity: 0; }
+  .cat.s.loaf .sPaws { display: inline; }
+  .cat.s.loaf .sBody { transform: translateY(34px) scale(1.04,.84); animation: sLoafBreath 3s ease-in-out infinite; }
+  .cat.s.loaf .sHead { transform: translate(-2px,36px) rotate(14deg); }
+  .cat.s.loaf .sTail { animation: none; transform: translateY(32px) rotate(34deg); }
+
+  /* 장난감·소품 */
+  .prop { position: absolute; display: none; z-index: 5; pointer-events: none; }
+  #p-bowl { left: 68%; bottom: 0.5%; width: 14%; }
+  #p-toy { left: 58%; top: 60%; width: 44%; transform-origin: 100% 50%; }
+  #p-toy svg { transform: scaleX(-1); display: block; }
+  #p-hand { left: 45%; top: 17%; font-size: clamp(34px, 6vw, 62px); line-height: 1; }
+  #p-leaf { left: 64%; top: 72%; font-size: clamp(26px, 4.4vw, 44px); line-height: 1; }
+  #p-kiss { left: 62%; top: 38%; font-size: clamp(30px, 5vw, 50px); line-height: 1; }
+  #p-slash { left: 60%; top: 44%; width: 24%; }
+
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.02,1.04); } }
+  @keyframes jumpOut {   /* 상자 안에 완전히 숨어 있다가 뿅 튀어나옴 */
+    0%   { z-index: 0; transform: scale(.5); }
+    38%  { z-index: 0; transform: translateY(-6%) scale(.52); }
+    39%  { z-index: 2; transform: translateY(-6%) scale(.52); }
+    66%  { z-index: 2; transform: translateY(-62%) scale(1.08); }
+    100% { z-index: 2; transform: none; }
+  }
+  @keyframes rainFall { from { background-position: 0 0; } to { background-position: -12px 96px; } }
+  @keyframes boxShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+  @keyframes sayIn { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes floatUp { 0% { transform: translateY(0) scale(.5); opacity: 0; } 20% { opacity: 1; transform: translateY(-14px) scale(1.1); } 100% { transform: translateY(-90px) scale(1); opacity: 0; } }
+  @keyframes flashAnim { 0% { opacity: 0; } 35% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes fadeUp { 0% { opacity: 0; visibility: hidden; transform: translateY(16px) scale(.9); } 1% { visibility: visible; } 100% { opacity: 1; visibility: visible; transform: none; } }
+  @keyframes resultPop { 0% { transform: scale(.2); opacity: 0; filter: brightness(3); } 60% { transform: scale(1.12); opacity: 1; filter: brightness(1.4); } 100% { transform: scale(1); filter: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes twinkle { from { opacity: .25; transform: scale(.8); } to { opacity: 1; transform: scale(1.15); } }
+  @keyframes blink { from { opacity: .35; } to { opacity: 1; } }
+  @keyframes gum { 0%,100% { transform: scale(.6); } 50% { transform: scale(1.25); } }
+  @keyframes smoke { 0%,100% { transform: translateY(0) scale(1); opacity: .55; } 50% { transform: translateY(-8px) scale(1.15); opacity: .8; } }
+  @keyframes cape { from { transform: skewX(-5deg); } to { transform: skewX(6deg); } }
+  @keyframes wave { from { transform: rotate(-18deg); } to { transform: rotate(22deg); } }
+  @keyframes talk { from { transform: scaleY(1); } to { transform: scaleY(.95) translateY(2px); } }
+  @keyframes ufoIn { 0% { top: -30%; opacity: 0; } 100% { top: 2%; opacity: 1; } }
+  @keyframes ufoOut { 0% { top: 2%; left: 41%; opacity: 1; } 100% { top: -30%; left: 90%; opacity: 0; } }
+  @keyframes beamOn { from { opacity: 0; } to { opacity: .85; } }
+  @keyframes beamFlicker { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+  @keyframes beamUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-92%) scale(.12); opacity: 0; } }
+  /* 행동 */
+  @keyframes tailWag { 0%,100% { transform: rotate(-7deg); } 50% { transform: rotate(10deg); } }
+  @keyframes blinkEye { 0%,93%,100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+  @keyframes chewMouth { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes stepL { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @keyframes bodyBob { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-3px) scaleY(1.02); } }
+  @keyframes headBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+  @keyframes eatBob { from { transform: translateY(22px); } to { transform: translateY(29px) rotate(2deg); } }
+  @keyframes bellyTap { from { transform: rotate(58deg); } to { transform: rotate(74deg); } }
+  @keyframes bellyPulse { from { transform: scale(1,1); } to { transform: scale(1.05,.96); } }
+  @keyframes wiggle { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+  @keyframes trackHead { 0% { transform: rotate(-14deg); } 25% { transform: rotate(10deg) translateY(-4px); } 50% { transform: rotate(-12deg); } 75% { transform: rotate(10deg) translateY(-4px); } 100% { transform: rotate(-10deg); } }
+  @keyframes pounceL { from { transform: rotate(0) scale(1); } to { transform: rotate(-50deg) scale(1.3); } }
+  @keyframes pounceR { from { transform: rotate(0) scale(1); } to { transform: rotate(50deg) scale(1.3); } }
+  @keyframes scratchArm { 0% { transform: rotate(10deg); } 50% { transform: rotate(125deg) scale(1.3); } 100% { transform: rotate(10deg); } }
+  @keyframes pushIn { 0% { transform: translate(0,34px) scale(.5); } 45% { transform: translate(0,-46px) scale(1.5); } 70% { transform: translate(10px,-48px) scale(1.6); } 100% { transform: translate(0,-46px) scale(1.5); } }
+  @keyframes petHead { 0%,100% { transform: rotate(-3deg) translateY(2px); } 50% { transform: rotate(5deg) translateY(0); } }
+  @keyframes purrBreath { from { transform: scale(1,1); } to { transform: scale(1.015,1.025); } }
+  @keyframes danceTorso { from { transform: scale(1.05,.94) rotate(-4deg); } to { transform: scale(.96,1.05) rotate(4deg); } }
+  @keyframes danceHead { from { transform: rotate(-9deg) translateY(2px); } to { transform: rotate(9deg) translateY(-2px); } }
+  @keyframes armUpL { from { transform: rotate(105deg); } to { transform: rotate(165deg); } }
+  @keyframes armUpR { from { transform: rotate(-105deg); } to { transform: rotate(-165deg); } }
+  @keyframes loafBreath { 0%,100% { transform: scale(1.14,.7); } 50% { transform: scale(1.14,.74); } }
+  @keyframes wipeFace { from { transform: rotate(-8deg); } to { transform: rotate(-46deg); } }
+  @keyframes legStep { 0% { transform: rotate(-26deg) scaleY(1); } 50% { transform: rotate(26deg) scaleY(1); } 75% { transform: rotate(0deg) scaleY(.78); } 100% { transform: rotate(-26deg) scaleY(1); } }
+  @keyframes legGallop { 0% { transform: rotate(-42deg) scaleY(1); } 50% { transform: rotate(38deg) scaleY(1); } 75% { transform: rotate(0deg) scaleY(.72); } 100% { transform: rotate(-42deg) scaleY(1); } }
+  @keyframes sBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes sGallop { 0%,100% { transform: translateY(2px) scaleX(1.04) rotate(-2deg); } 50% { transform: translateY(-8px) scaleX(.97) rotate(3deg); } }
+  @keyframes sHeadBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
+  @keyframes sEat { from { transform: rotate(46deg) translate(2px,4px); } to { transform: rotate(54deg) translate(2px,6px); } }
+  @keyframes sSniff { from { transform: rotate(30deg); } to { transform: rotate(40deg); } }
+  @keyframes pawAirF { from { transform: rotate(-30deg) scaleY(.75); } to { transform: rotate(18deg) scaleY(.7); } }
+  @keyframes pawAirH { from { transform: rotate(24deg) scaleY(.75); } to { transform: rotate(-20deg) scaleY(.7); } }
+  @keyframes sWiggle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes sTrack { 0% { transform: rotate(10deg) translateY(4px); } 30% { transform: rotate(-8deg) translateY(-2px); } 60% { transform: rotate(14deg) translateY(6px); } 100% { transform: rotate(-4deg); } }
+  @keyframes swipePaw { from { transform: rotate(-12deg); } to { transform: rotate(-105deg) scaleY(.92); } }
+  @keyframes sLoafBreath { 0%,100% { transform: translateY(34px) scale(1.04,.84); } 50% { transform: translateY(34px) scale(1.04,.87); } }
+  /* 성묘 모션 */
+  @keyframes mFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  @keyframes mSneak { 0%,100% { transform: translateX(0) rotate(0); } 40% { transform: translateX(-14px) rotate(-4deg); } 70% { transform: translateX(-14px) rotate(-4deg); } }
+  @keyframes mBellyBob { 0%,100% { transform: scale(1,1); } 30% { transform: scale(1.06,.95); } 50% { transform: scale(1); } 70% { transform: scale(1.06,.95); } }
+  @keyframes mWobble { 0%,100% { transform: rotate(-6deg) translateX(-4px); } 50% { transform: rotate(6deg) translateX(4px); } }
+  @keyframes mPounce { 0%,60%,100% { transform: translate(0,0) scale(1); } 75% { transform: translate(-20px,-26px) scale(1.04); } 90% { transform: translate(10px,0) scale(1.1,.9); } }
+  @keyframes mPatrol { 0%,100% { transform: translateX(-24px); } 50% { transform: translateX(24px); } }
+  @keyframes mRub { 0%,100% { transform: rotate(-5deg) translateX(-6px); } 50% { transform: rotate(5deg) translateX(6px); } }
+  @keyframes mPurr { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+  @keyframes mDance { from { transform: rotate(-8deg) translateX(-8px); } to { transform: rotate(8deg) translateX(8px); } }
+  @keyframes mHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+  @keyframes mDash { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+  @keyframes mSway { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  @keyframes mTilt { from { transform: rotate(-6deg); } to { transform: rotate(7deg) translateY(-4px); } }
+  @keyframes mTurn { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-6deg) translateX(-6px); } }
+  @keyframes mHuff { 0%,100% { transform: translateX(0) scale(1); } 40% { transform: translateX(-10px) scale(1.05); } 55% { transform: translateX(-10px) scale(1.05); } }
+  @keyframes mPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  @media (max-width: 720px) {
+    #actions { gap: 6px; }
+    #actions button { font-size: 12px; padding: 10px 2px; }
+    #actions button .em { font-size: 20px; }
+    #gauge-wrap { width: 58px; }
+    #gauge-mid { left: 30px; font-size: 11px; }
+    #speech-bubble { font-size: 16px; padding: 16px 18px; }
+    #dex-list { grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
 
 <!-- 1. 시작 -->
 <section id="screen-start" class="screen">
-  <h1>고양이 키우기</h1>
-  <button id="btn-play">게임 시작</button>
-  <button id="btn-dex">성묘도감</button>
-  <button id="btn-help">게임설명</button>
+  <div class="wrap">
+    <div id="title-cat"></div>
+    <h1>고양이 키우기</h1>
+    <div class="menu">
+      <button id="btn-play">게임 시작</button>
+      <button id="btn-dex" class="sub">성묘도감</button>
+      <button id="btn-help" class="sub2">게임설명</button>
+    </div>
+  </div>
 </section>
 
 <!-- 2. 키우기 -->
 <section id="screen-game" class="screen">
-  <div>
-    <button data-go="start">처음으로</button>
-    <span id="progress">0 / 10</span>
-  </div>
-  <div class="game-layout">
-    <div id="house">
-      <div id="cat-area">고양이 자리</div>
-      <div id="cat-msg"></div>
-    </div>
-    <div id="gauge-wrap">
-      <div class="gauge-end" id="gauge-top"></div>   <!-- 신남 표시 자리 (3단계: 웃는 이모티콘) -->
-      <div id="gauge">
-        <div id="gauge-marker"></div>
-        <div id="gauge-mid">평온</div>
+  <div class="wrap">
+    <div class="topbar">
+      <button data-go="start">← 처음으로</button>
+      <div id="progress-box">
+        <div id="progress">0 / 15</div>
+        <div class="pbar"><i id="pbar-fill"></i></div>
       </div>
-      <div class="gauge-end" id="gauge-bottom"></div> <!-- 분노 표시 자리 (3단계: 화난 이모티콘) -->
-      <div id="zone-now"></div>
     </div>
+    <div class="game-layout">
+      <div id="house" class="w-sunny">
+        <svg class="bg" viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="sk1" offset="0"/><stop class="sk2" offset="1"/></linearGradient>
+            <pattern id="wallp" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#ffe9c9"/><circle cx="22" cy="22" r="3" fill="#ffdcae"/></pattern>
+            <pattern id="rope" width="20" height="8" patternUnits="userSpaceOnUse"><rect width="20" height="8" fill="#e8d2a0"/><path d="M0 8L20 0" stroke="#c9ad74" stroke-width="2"/></pattern>
+          </defs>
+          <rect width="640" height="440" fill="url(#wallp)"/>
+          <!-- 바닥 -->
+          <rect y="330" width="640" height="110" fill="#d9a066"/>
+          <path d="M0 362H640M0 398H640M140 330V362M360 330V362M520 330V362M70 362V398M250 362V398M450 362V398M590 362V398M160 398V440M400 398V440" stroke="#c58d52" stroke-width="2" fill="none"/>
+          <rect y="320" width="640" height="12" fill="#fff5e6"/>
+          <!-- 창문 (날씨는 #house 클래스로 바뀜) -->
+          <path d="M196 24Q214 120 198 216L236 216L236 24Z" fill="#ffb6c8"/>
+          <path d="M444 24Q426 120 442 216L404 216L404 24Z" fill="#ffb6c8"/>
+          <rect x="226" y="30" width="188" height="180" rx="10" fill="#fff" stroke="#e5c7a0" stroke-width="3"/>
+          <rect x="236" y="40" width="168" height="160" fill="url(#sky)"/>
+          <g class="w-sun"><circle cx="372" cy="80" r="17" fill="#ffe66d"/><path d="M372 52v-8M372 108v8M344 80h-8M400 80h8M352 60l-6-6M392 100l6 6M392 60l6-6M352 100l-6 6" stroke="#ffe66d" stroke-width="3" stroke-linecap="round"/></g>
+          <g class="w-cl-light"><ellipse cx="280" cy="96" rx="26" ry="11" fill="#fff"/><ellipse cx="300" cy="88" rx="18" ry="10" fill="#fff"/><ellipse cx="350" cy="150" rx="22" ry="9" fill="#fff"/><ellipse cx="366" cy="144" rx="14" ry="8" fill="#fff"/></g>
+          <g class="w-cl-dark"><ellipse class="cd" cx="276" cy="70" rx="46" ry="22"/><ellipse class="cd" cx="340" cy="62" rx="54" ry="24"/><ellipse class="cd" cx="380" cy="90" rx="34" ry="18"/><ellipse class="cd" cx="300" cy="104" rx="40" ry="18"/></g>
+          <rect x="226" y="208" width="188" height="12" rx="5" fill="#e5c7a0"/>
+          <!-- 캣타워 -->
+          <rect x="52" y="296" width="96" height="30" rx="6" fill="#c98e57"/><rect x="52" y="296" width="96" height="10" fill="url(#rope)"/>
+          <rect x="88" y="190" width="24" height="108" fill="url(#rope)"/>
+          <rect x="58" y="238" width="84" height="14" rx="6" fill="#e0a76e"/>
+          <rect x="62" y="172" width="76" height="16" rx="8" fill="#e0a76e"/>
+          <rect x="66" y="196" width="34" height="32" rx="14" fill="#a8693a"/><ellipse cx="83" cy="214" rx="9" ry="11" fill="#6b3f1f"/>
+          <circle cx="132" cy="262" r="6" fill="#ff6b6b"/><path d="M132 252V240" stroke="#ff6b6b" stroke-width="2"/>
+          <!-- 액자 -->
+          <rect x="472" y="70" width="86" height="66" rx="4" fill="#fff" stroke="#c58d52" stroke-width="6"/>
+          <path d="M480 128L510 96L526 114L538 102L550 128Z" fill="#8fd18f"/><circle cx="532" cy="86" r="7" fill="#ffd36e"/>
+          <!-- 고양이 집 -->
+          <polygon points="490,322 544,284 598,322" fill="#e0584c"/>
+          <rect x="498" y="322" width="92" height="58" fill="#fff0d6" stroke="#d8b98a" stroke-width="3"/>
+          <path d="M526 380V350a18 18 0 0 1 36 0V380Z" fill="#8a5a3a"/>
+          <path d="M544 306c-7-8 -14 0 -7 7l7 6l7-6c7-7 0-15-7-7z" fill="#ffb6c8"/>
+          <!-- 화분 -->
+          <path d="M606 380h26l-3 22h-20z" fill="#c9694b"/><path d="M619 380C605 360 600 345 606 332C618 342 622 360 619 380zM619 380C633 362 640 348 634 336C622 346 618 362 619 380z" fill="#5fc86a"/>
+          <!-- 카페트 -->
+          <ellipse cx="320" cy="398" rx="210" ry="36" fill="#f6a8bc"/>
+          <ellipse cx="320" cy="398" rx="172" ry="27" fill="#f9c8d6"/>
+          <ellipse cx="320" cy="398" rx="172" ry="27" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".8"/>
+        </svg>
+        <div id="wfx"><div class="rain"></div><div class="rain b"></div><svg class="bolt-svg" viewBox="0 0 100 160" preserveAspectRatio="none"><polygon points="58,0 30,78 52,78 22,160 82,64 58,64 80,0" fill="#fff7a8" stroke="#ffd23f" stroke-width="2"/></svg></div>
+        <div id="beam"></div>
+        <div id="ufo">
+          <svg viewBox="0 0 120 70"><ellipse cx="60" cy="44" rx="56" ry="16" fill="#aab4c8" stroke="#6b768c" stroke-width="3"/><ellipse cx="60" cy="30" rx="30" ry="22" fill="#9be7ff" opacity=".92" stroke="#6b768c" stroke-width="3"/><g class="lights"><circle cx="20" cy="46" r="4" fill="#ffe45e"/><circle cx="40" cy="52" r="4" fill="#ff7bd0"/><circle cx="60" cy="54" r="4" fill="#ffe45e"/><circle cx="80" cy="52" r="4" fill="#ff7bd0"/><circle cx="100" cy="46" r="4" fill="#ffe45e"/></g></svg>
+        </div>
+        <div id="cat-wrap">
+          <div id="cat-motion">
+            <div id="cat-holder"></div>
+            <div id="box-holder"></div>
+          </div>
+        </div>
+        <div id="p-bowl" class="prop"><svg viewBox="0 0 120 60"><ellipse cx="60" cy="40" rx="54" ry="16" fill="#d9577a" stroke="#8f2b4a" stroke-width="3"/><path d="M8 34Q60 66 112 34L112 38Q60 74 8 38Z" fill="#c24468"/><ellipse cx="60" cy="32" rx="46" ry="12" fill="#5a3a24"/><g fill="#9a6a3c"><circle cx="38" cy="28" r="5"/><circle cx="54" cy="24" r="5"/><circle cx="72" cy="27" r="5"/><circle cx="84" cy="32" r="4.5"/><circle cx="46" cy="34" r="4.5"/><circle cx="64" cy="35" r="4.5"/></g><text x="60" y="56" font-size="11" text-anchor="middle" fill="#fff">🐟</text></svg></div>
+        <div id="p-toy" class="prop"><svg viewBox="0 0 200 40"><line x1="0" y1="20" x2="176" y2="20" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/><g transform="translate(184 20)"><ellipse cx="0" cy="0" rx="14" ry="5" fill="#ff7bd0"/><ellipse cx="-4" cy="-6" rx="12" ry="4" fill="#7bd0ff" transform="rotate(-24)"/><ellipse cx="-4" cy="6" rx="12" ry="4" fill="#ffe45e" transform="rotate(24)"/></g></svg></div>
+        <div id="p-hand" class="prop">🤚</div>
+        <div id="p-leaf" class="prop">🌿</div>
+        <div id="p-kiss" class="prop">💋</div>
+        <div id="p-slash" class="prop"><svg viewBox="0 0 120 100"><g stroke-linecap="round" fill="none"><path d="M20 8L70 92M44 4L94 88M70 2L118 84" stroke="#fff" stroke-width="9"/><path d="M20 8L70 92M44 4L94 88M70 2L118 84" stroke="#e53935" stroke-width="4"/></g></svg></div>
+        <div id="house-bubble"></div>
+        <div id="cat-msg"></div>
+        <div id="fx"></div>
+      </div>
+      <div id="gauge-wrap">
+        <div class="gauge-end" id="gauge-top">😄</div>
+        <div id="gauge">
+          <div id="gauge-marker"></div>
+          <div id="gauge-mid">평온</div>
+        </div>
+        <div class="gauge-end" id="gauge-bottom">😡</div>
+        <div id="zone-now"></div>
+      </div>
+    </div>
+    <div id="actions"></div>
   </div>
-  <div id="actions"></div>
 </section>
+
+<div id="flash"></div>
 
 <!-- 3. 성묘 결과 -->
 <section id="screen-result" class="screen">
-  <h2 id="result-name">성묘 이름 자리</h2>
-  <p id="result-color"></p>
-  <div id="result-normal">
-    <p>새로운 고양이를 받으시겠습니까?</p>
-    <button id="btn-yes">네</button>
-    <button id="btn-no">아니요</button>
-  </div>
-  <!-- 외계냥: 도감에 안 남고 떠남 -->
-  <div id="result-alien">
-    <p>즐거웠다 닝겐! 키워줘서 고맙다냥!</p>
-    <button id="btn-bye">안녕, 외계냥</button>
+  <div class="rays"></div>
+  <div class="wrap">
+    <div id="result-cat"></div>
+    <h2 id="result-name" class="reveal" style="--d:.7s"></h2>
+    <p id="result-color" class="reveal" style="--d:1.1s"></p>
+    <div id="result-ask" class="reveal" style="--d:2.6s">
+      <p>새로운 고양이를 받으시겠습니까?</p>
+      <button id="btn-yes">네</button>
+      <button id="btn-no">아니요</button>
+    </div>
+    <div id="result-alien" class="reveal" style="--d:1.6s">
+      <p>🛸 즐거웠다 닝겐! 키워줘서 고맙다냥!</p>
+      <button id="btn-bye">안녕, 외계냥</button>
+    </div>
   </div>
 </section>
 
 <!-- 5. 게임설명 -->
 <section id="screen-help" class="screen">
-  <div>
-    <button data-go="start">처음으로</button>
-  </div>
-  <h2>게임설명</h2>
-  <div id="help-stage">
-    <div id="alien-area">외계고양이 자리</div>
-    <div id="speech-area">
-      <div id="speech-bubble"></div>
-      <button id="btn-help-next">다음</button>
+  <div id="planet"></div>
+  <div class="wrap">
+    <div class="topbar"><button data-go="start">← 처음으로</button></div>
+    <h2>게임설명</h2>
+    <div id="help-stage">
+      <div id="alien-area"></div>
+      <div id="speech-area">
+        <div id="speech-bubble"></div>
+        <button id="btn-help-next">다음 ▶</button>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- 4. 성묘도감 -->
 <section id="screen-dex" class="screen">
-  <div>
-    <button data-go="start">처음으로</button>
-    <span id="dex-count">0 / 100</span>
+  <div class="wrap">
+    <div class="topbar">
+      <button data-go="start">← 처음으로</button>
+      <strong id="dex-count">0 / 100</strong>
+    </div>
+    <div id="dex-viewer">
+      <div id="dex-view-pic"></div>
+      <div id="dex-view-name"></div>
+      <div id="dex-view-colors"></div>
+    </div>
+    <div id="dex-list"></div>
   </div>
-  <!-- 선택한 성묘가 중앙에 크게 -->
-  <div id="dex-viewer">
-    <div id="dex-view-pic">그림 자리</div>
-    <div id="dex-view-name"></div>
-    <div id="dex-view-colors"></div>   <!-- 색 5개: 만난 색만 클릭 가능 -->
-  </div>
-  <!-- 20칸: 만난 것은 클릭 가능, 못 만난 것은 ❓ + 그림자 자리 -->
-  <div id="dex-list"></div>
 </section>
 
+<button id="btn-sound">🔊 소리 켜기/끄기</button>
 <button id="btn-new-cat">새로운 고양이 받기</button>
 
 <script>
+const $ = id => document.getElementById(id);
+
 /* ===== 데이터 틀 ===== */
 const COLORS = ['치즈냥', '흰냥', '검정냥', '회색냥', '젖소냥'];
 
 // delta: 게이지 증감. 재우기는 가운데(0) 쪽으로 amount만큼 이동.
 const ACTIONS = [
-  { id: 'feed',  name: '사료주기', delta: -15 },
-  { id: 'nip',   name: '캣닢주기', delta: -30 },
-  { id: 'play',  name: '놀아주기', delta: -20 },
-  { id: 'walk',  name: '산책하기', delta: +30 },
-  { id: 'kiss',  name: '뽀뽀하기', delta: +10 },
-  { id: 'pet',   name: '쓰다듬기', delta: -10 },
-  { id: 'dance', name: '춤추기',   delta: -10 },
-  { id: 'sleep', name: '재우기',   mode: 'toCenter', amount: 20 },
+  { id: 'feed',  name: '사료주기', emoji: '🍖', bg: '#ffd9b8', sh: '#e8b184', delta: -15 },
+  { id: 'nip',   name: '캣닢주기', emoji: '🌿', bg: '#c9efc0', sh: '#9ccc90', delta: -30 },
+  { id: 'play',  name: '놀아주기', emoji: '🧶', bg: '#ffc9d9', sh: '#e89fb4', delta: -20 },
+  { id: 'walk',  name: '산책하기', emoji: '🚶', bg: '#c6e6ff', sh: '#98c3e6', delta: +30 },
+  { id: 'kiss',  name: '뽀뽀하기', emoji: '💋', bg: '#ffc1c1', sh: '#e89696', delta: +10 },
+  { id: 'pet',   name: '쓰다듬기', emoji: '🤚', bg: '#fff0a8', sh: '#e3cf70', delta: -10 },
+  { id: 'dance', name: '춤추기',   emoji: '💃', bg: '#e2d2ff', sh: '#b9a4e6', delta: -10 },
+  { id: 'sleep', name: '재우기',   emoji: '💤', bg: '#d4dcff', sh: '#a9b4e6', mode: 'toCenter', amount: 20 },
 ];
 
 const MAX_STEPS = 15;
 const GAUGE_MIN = -100, GAUGE_MAX = 100;
 const ZONES = ['매우 신남', '신남', '평온', '분노', '매우 분노'];
 
-// 성묘 20가지, PRD 5장 판정 우선순위 순서. 조건 로직은 2단계.
+// 성묘 20가지, PRD 5장 판정 우선순위 순서.
 const ADULTS = [
   { id: 'golden',  name: '전설의 황금냥' },
   { id: 'escape',  name: '가출 전문 탈출냥' },
@@ -166,7 +629,7 @@ const SAVE_KEY = 'catgame';
 
 function newCat() {
   return {
-    color: null,   // 상자에서 무작위로 정하는 것은 2단계
+    color: null,   // 택배상자가 열릴 때 무작위로 정함
     steps: 0,
     gauge: 0,
     counts: Object.fromEntries(ACTIONS.map(a => [a.id, 0])),
@@ -176,7 +639,7 @@ function newCat() {
 }
 
 function defaultState() {
-  return { screen: 'start', cat: newCat(), dex: {}, alienDone: false };  // dex: { 성묘id: [색 인덱스] }
+  return { screen: 'start', cat: newCat(), dex: {}, alienDone: false, sound: true };
 }
 
 function isValid(s) {
@@ -184,7 +647,7 @@ function isValid(s) {
     && typeof s.screen === 'string'
     && s.cat && typeof s.cat.steps === 'number' && typeof s.cat.gauge === 'number'
     && s.cat.counts && typeof s.cat.counts === 'object'
-    && s.dex && typeof s.dex === 'object';  // alienDone은 없으면 false로 취급
+    && s.dex && typeof s.dex === 'object';
 }
 
 function load() {
@@ -201,17 +664,497 @@ function save() {
 
 let state = load();
 
+/* =====================================================================
+   그림: 고양이 SVG (색 5가지 × 소품 20가지 + 외계냥)
+   ===================================================================== */
+const FUR = [
+  { base: '#f4a742', dark: '#d9822b', belly: '#ffe0a8', line: '#8a4b12', ear: '#f7a8a0', eye: '#3b7a3b', whisk: '#8a4b12' }, // 치즈
+  { base: '#ffffff', dark: '#e3e3e3', belly: '#ffffff', line: '#8d8d8d', ear: '#ffc4c4', eye: '#3b8fd0', whisk: '#8d8d8d' }, // 흰
+  { base: '#33333b', dark: '#1f1f26', belly: '#4a4a55', line: '#111111', ear: '#8a5a68', eye: '#ffd84a', whisk: '#d8d8e0' }, // 검정
+  { base: '#a2a8b0', dark: '#7d838c', belly: '#d3d7dc', line: '#555b63', ear: '#e8b7bd', eye: '#e0a020', whisk: '#555b63' }, // 회색
+  { base: '#ffffff', dark: '#222222', belly: '#ffffff', line: '#444444', ear: '#ffc4c4', eye: '#3b7a3b', whisk: '#666666' }, // 젖소
+];
+const ALIEN = { base: '#78d86a', dark: '#4fb046', belly: '#b9f0a8', line: '#2c6b25', ear: '#a5ecff', eye: '#111', whisk: '#2c6b25' };
+const SIL = { base: '#cdc3b3', dark: '#cdc3b3', belly: '#cdc3b3', line: '#b9ad99', ear: '#cdc3b3', eye: '#cdc3b3', whisk: '#cdc3b3' };
+
+let svgUid = 0;
+
+function eyesSVG(t, f) {
+  const L = [82, 88], R = [118, 88];
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="${f.eye}"/><circle cx="${x}" cy="${y}" r="3.6" fill="#111"/><circle cx="${x - 2}" cy="${y - 2.5}" r="1.8" fill="#fff"/>`;
+  const arc = (x, y, up) => `<path d="M${x - 8} ${y + 3} q8 ${up ? -11 : 8} 16 0" fill="none" stroke="${f.line}" stroke-width="3.2" stroke-linecap="round"/>`;
+  const heart = (x, y) => `<path transform="translate(${x} ${y}) scale(.75)" d="M0 -3C-7 -12 -15 -1 0 10C15 -1 7 -12 0 -3Z" fill="#ff3d6e" stroke="#c4234c" stroke-width="1.5"/>`;
+  const brows = (a, b) => `<path d="M${72} ${78 + a} L92 ${84 + b} M128 ${78 + a} L108 ${84 + b}" stroke="${f.line}" stroke-width="3.4" stroke-linecap="round"/>`;
+  switch (t) {
+    case 'happy': return arc(...L, true) + arc(...R, true);
+    case 'sleep': return arc(...L, false) + arc(...R, false);
+    case 'wink': return dot(...L) + arc(...R, true);
+    case 'heart': return heart(...L) + heart(...R);
+    case 'angry': return dot(...L) + dot(...R) + brows(-2, 6).replace('M72 76', 'M72 76');
+    case 'sharp': return dot(...L) + dot(...R) + `<path d="M72 80 L92 84 M128 80 L108 84" stroke="${f.line}" stroke-width="3" stroke-linecap="round"/>`;
+    case 'side': return `<circle cx="78" cy="88" r="7" fill="#fff" stroke="${f.line}" stroke-width="1.5"/><circle cx="76" cy="88" r="3.6" fill="#111"/><circle cx="114" cy="88" r="7" fill="#fff" stroke="${f.line}" stroke-width="1.5"/><circle cx="112" cy="88" r="3.6" fill="#111"/>` + brows(0, 3);
+    case 'wide': return `<circle cx="82" cy="88" r="11" fill="#fff" stroke="${f.line}" stroke-width="2"/><circle cx="118" cy="88" r="11" fill="#fff" stroke="${f.line}" stroke-width="2"/><circle cx="82" cy="88" r="3.4" fill="#111"/><circle cx="118" cy="88" r="3.4" fill="#111"/>`;
+    case 'shine': return [L, R].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9.5" fill="${f.eye}" stroke="${f.line}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="4.4" fill="#111"/><circle cx="${x - 3.5}" cy="${y - 4}" r="3" fill="#fff"/><circle cx="${x + 3}" cy="${y + 3}" r="1.6" fill="#fff"/>`).join('');
+    case 'half': return dot(...L) + dot(...R) + [L, R].map(([x, y]) => `<path d="M${x - 9} ${y + 1} a9 9 0 0 1 18 0 z" fill="${f.base}" stroke="${f.line}" stroke-width="2"/>`).join('');
+    case 'glow': return [L, R].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#ff2a2a" opacity=".3"/><circle cx="${x}" cy="${y}" r="7.5" fill="#ff2a2a"/><circle cx="${x}" cy="${y}" r="2.6" fill="#220"/>`).join('') + brows(-2, 5);
+    case 'spiral': return [L, R].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="9" fill="#fff" stroke="${f.line}" stroke-width="1.5"/><path d="M0 0a1.6 1.6 0 1 1 3.2 0a3.6 3.6 0 1 1-7.2 0a5.6 5.6 0 1 1 11.2 0" fill="none" stroke="#7a4aa0" stroke-width="1.6"/></g>`).join('');
+    case 'shades': return `<g><path d="M60 84L70 82M130 82L140 84" stroke="#111" stroke-width="3"/><rect x="66" y="78" width="32" height="20" rx="8" fill="#111"/><rect x="102" y="78" width="32" height="20" rx="8" fill="#111"/><path d="M98 85h4" stroke="#111" stroke-width="3"/><path d="M72 83l8-2M108 83l8-2" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/></g>`;
+    default: return dot(...L) + dot(...R);
+  }
+}
+
+function mouthSVG(t, f) {
+  const s = `fill="none" stroke="${f.line}" stroke-width="2.6" stroke-linecap="round"`;
+  switch (t) {
+    case 'open': return `<path d="M89 104q11 18 22 0z" fill="#7a2030" stroke="${f.line}" stroke-width="2"/><ellipse cx="100" cy="112" rx="6" ry="3.4" fill="#ff7f95"/>`;
+    case 'frown': return `<path d="M88 109q12-10 24 0" ${s}/>`;
+    case 'tongue': return `<path d="M100 101q-5 7-12 3M100 101q5 7 12 3" ${s}/><path d="M95 105q5 13 10 0z" fill="#ff7f95" stroke="${f.line}" stroke-width="1.6"/>`;
+    case 'smirk': return `<path d="M89 105q8 4 14 0q5-1 9-6" ${s}/>`;
+    case 'none': return '';
+    default: return `<path d="M100 101q-5 7-12 3M100 101q5 7 12 3" ${s}/>`;
+  }
+}
+
+const star = (x, y, s, c) => `<polygon class="twinkle" transform="translate(${x} ${y}) scale(${s})" points="0,-10 3,-3 10,-3 4.5,2 6.5,9 0,5 -6.5,9 -4.5,2 -10,-3 -3,-3" fill="${c}" stroke="#e0a800" stroke-width="1"/>`;
+
+const PROPS = {
+  alien: f => ({
+    eyes: 'shades', mouth: 'smile',
+    front: `<path d="M100 52Q95 34 104 22" stroke="${f.line}" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle class="blink" cx="104" cy="20" r="7" fill="#ff7bd0" stroke="${f.line}" stroke-width="2"/>`,
+  }),
+  golden: f => ({
+    eyes: 'happy', mouth: 'smile', cheeks: true,
+    back: `<defs><radialGradient id="gg"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="115" r="100" fill="url(#gg)"/>`,
+    front: `<ellipse cx="100" cy="28" rx="28" ry="8" fill="none" stroke="#ffd23f" stroke-width="7"/><ellipse cx="100" cy="28" rx="28" ry="8" fill="none" stroke="#fff3a0" stroke-width="2.5"/>` + star(30, 70, .9, '#ffe45e') + star(172, 90, .8, '#ffe45e') + star(160, 30, .6, '#fff') + star(40, 150, .6, '#fff'),
+  }),
+  escape: f => ({
+    eyes: 'side', mouth: 'frown',
+    back: `<line x1="150" y1="40" x2="128" y2="132" stroke="#8b5a2b" stroke-width="5" stroke-linecap="round"/><circle cx="152" cy="40" r="19" fill="#e6c27a" stroke="#8b5a2b" stroke-width="3"/><path d="M146 22q6-8 12 0" stroke="#8b5a2b" stroke-width="3" fill="none"/><circle cx="150" cy="42" r="4" fill="#ff8a8a"/>`,
+    front: `<path d="M64 96q-4 8 0 14q4-6 0-14z" fill="#8ecaff"/>`,
+  }),
+  feed5: f => ({
+    eyes: 'happy', mouth: 'open', cheeks: true, fat: true,
+    front: `<path d="M70 118L130 118L118 142L82 142Z" fill="#ff6b6b" stroke="#c43c3c" stroke-width="2.5"/><path d="M78 124h44" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4"/><ellipse cx="114" cy="104" rx="3.2" ry="2" fill="#fff" stroke="#999" stroke-width=".8"/><ellipse cx="86" cy="106" rx="3" ry="1.9" fill="#fff" stroke="#999" stroke-width=".8"/>`,
+  }),
+  nip5: f => ({
+    eyes: 'spiral', mouth: 'tongue', cheeks: true,
+    front: `<path d="M128 56q16-22 32-8q-14 16-32 8z" fill="#5fc86a" stroke="#2f8a3a" stroke-width="2.5"/><path d="M130 55q14-6 26-8" stroke="#2f8a3a" stroke-width="2" fill="none"/>`,
+  }),
+  play5: f => ({
+    eyes: 'sharp', mouth: 'smirk',
+    front: `<path d="M58 70Q100 50 142 70L142 80Q100 60 58 80Z" fill="#e53935" stroke="#a52020" stroke-width="2"/><line x1="156" y1="164" x2="178" y2="110" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/><g transform="translate(178 106) rotate(-15)"><ellipse cx="0" cy="-4" rx="5" ry="12" fill="#ff7bd0"/><ellipse cx="-6" cy="-1" rx="4" ry="10" fill="#7bd0ff" transform="rotate(-25)"/><ellipse cx="6" cy="-1" rx="4" ry="10" fill="#ffe45e" transform="rotate(25)"/></g>`,
+  }),
+  walk5: f => ({
+    eyes: 'angry', mouth: 'smirk',
+    front: `<path d="M64 118Q100 138 136 118L136 130Q100 150 64 130Z" fill="#e53935" stroke="#a52020" stroke-width="2"/><path d="M118 136L130 168L112 162Z" fill="#e53935" stroke="#a52020" stroke-width="2"/><path d="M66 70L84 104M72 68L90 100" stroke="#e45a5a" stroke-width="2.2" stroke-linecap="round"/>`,
+  }),
+  kiss5: f => ({
+    eyes: 'heart', mouth: 'smile', cheeks: true,
+    front: `<g class="twinkle"><path transform="translate(150 60) scale(.9)" d="M0 -3C-7 -12 -15 -1 0 10C15 -1 7 -12 0 -3Z" fill="#ff6b9a"/></g><g class="twinkle" style="animation-delay:.5s"><path transform="translate(44 52) scale(.6)" d="M0 -3C-7 -12 -15 -1 0 10C15 -1 7 -12 0 -3Z" fill="#ff9ab9"/></g>`,
+  }),
+  pet5: f => ({
+    eyes: 'happy', mouth: 'smile', cheeks: true,
+    front: `<ellipse cx="62" cy="124" rx="9" ry="16" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(-18 62 124)"/><ellipse cx="138" cy="124" rx="9" ry="16" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(18 138 124)"/><circle cx="60" cy="116" r="3.4" fill="#ffb1bf"/><circle cx="140" cy="116" r="3.4" fill="#ffb1bf"/><path d="M84 150q16 14 32 0" fill="none" stroke="${f.dark}" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`,
+  }),
+  dance5: f => ({
+    eyes: 'happy', mouth: 'open',
+    front: `<ellipse cx="100" cy="50" rx="30" ry="11" fill="#7c4dff" stroke="#4a2aa8" stroke-width="2.5"/><circle cx="100" cy="38" r="5" fill="#b69cff" stroke="#4a2aa8" stroke-width="2"/><text class="twinkle" x="148" y="62" font-size="26">♪</text><text class="twinkle" x="34" y="84" font-size="20" style="animation-delay:.6s">♫</text>`,
+  }),
+  sleep5: f => ({
+    eyes: 'sleep', mouth: 'none', loaf: true,
+    front: `<circle class="bub" cx="114" cy="98" r="8" fill="rgba(160,215,255,.55)" stroke="#6fb4e6" stroke-width="2"/><text class="twinkle" x="148" y="56" font-size="24" fill="#6a7fd0" font-weight="bold">Z</text><text class="twinkle" x="164" y="36" font-size="18" fill="#6a7fd0" font-weight="bold" style="animation-delay:.5s">z</text>`,
+  }),
+  z0_many: f => ({
+    eyes: 'happy', mouth: 'open', cheeks: true,
+    front: `<path d="M100 14L80 56L120 56Z" fill="#ff6fb5" stroke="#c43c86" stroke-width="2.5"/><path d="M90 40h20M85 50h30" stroke="#fff" stroke-width="3"/><circle cx="100" cy="12" r="6" fill="#ffe45e" stroke="#c9a400" stroke-width="2"/>`
+      + ['#ff6b6b', '#ffd36e', '#6bd0ff', '#8be07a', '#ff9ac4', '#b69cff', '#ff6b6b'].map((c, i) => `<circle cx="${68 + i * 11}" cy="${126 + Math.abs(3 - i) * -1 + 3}" r="5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`).join('')
+      + `<circle class="twinkle" cx="40" cy="60" r="3" fill="#ff6b6b"/><circle class="twinkle" cx="162" cy="52" r="3" fill="#6bd0ff"/><circle class="twinkle" cx="170" cy="96" r="3" fill="#ffd36e"/>`,
+  }),
+  z0_few: f => ({
+    eyes: 'wide', mouth: 'open',
+    back: `<g stroke="#8ec5ff" stroke-width="4" stroke-linecap="round"><line x1="6" y1="80" x2="42" y2="80"/><line x1="0" y1="110" x2="38" y2="110"/><line x1="8" y1="140" x2="44" y2="140"/><line x1="194" y1="90" x2="160" y2="90"/><line x1="198" y1="130" x2="164" y2="130"/></g>`,
+    front: `<path d="M128 52l6-12M138 58l10-8" stroke="#ff9a3c" stroke-width="3.5" stroke-linecap="round"/>`,
+  }),
+  z1_many: f => ({
+    eyes: 'wink', mouth: 'smile', cheeks: true,
+    front: `<g transform="translate(138 52) rotate(18)"><path d="M0 0L-18 -10L-18 10Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><path d="M0 0L18 -10L18 10Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><circle r="5" fill="#ff4f9a" stroke="#c43c86" stroke-width="2"/></g>` + star(150, 96, .9, '#ffe45e') + star(46, 70, .6, '#ffe45e'),
+  }),
+  z1_few: f => ({
+    eyes: 'wink', mouth: 'tongue',
+    front: `<path d="M64 74l6 4M136 74l-6 4" stroke="${f.line}" stroke-width="3" stroke-linecap="round"/><path d="M160 70q8-14 14 0" fill="none" stroke="#ffb703" stroke-width="3"/>`,
+  }),
+  z2_many: f => ({
+    eyes: 'shine', mouth: 'smile', cheeks: true,
+    front: star(36, 62, 1, '#fff6a0') + star(168, 56, 1.1, '#fff6a0') + star(28, 130, .7, '#fff') + star(176, 130, .8, '#fff') + star(100, 14, .7, '#ffe45e'),
+  }),
+  z2_few: f => ({
+    eyes: 'half', mouth: 'smirk',
+    front: `<path d="M76 50L80 26L92 40L100 22L108 40L120 26L124 50Z" fill="#ffd23f" stroke="#c9a400" stroke-width="2.5"/><circle cx="100" cy="42" r="3.5" fill="#ff4f6a"/><path d="M82 126L100 138L118 126L118 142L100 132L82 142Z" fill="#6b4ac8" stroke="#3f2a8a" stroke-width="2"/>`,
+  }),
+  z3_many: f => ({
+    eyes: 'shades', mouth: 'smirk',
+    front: `<circle class="gum" cx="104" cy="108" r="10" fill="#ff9ac4" stroke="#d65a93" stroke-width="2"/><path d="M72 124Q100 150 128 124" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="6 3"/>`,
+  }),
+  z3_few: f => ({
+    eyes: 'angry', mouth: 'frown', cheeks: true,
+    front: `<ellipse cx="100" cy="142" rx="34" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(-8 100 142)"/><ellipse cx="100" cy="150" rx="34" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(8 100 150)"/><path d="M150 54l6-8M158 62l10-4" stroke="#e45a5a" stroke-width="3" stroke-linecap="round"/>`,
+  }),
+  z4_many: f => ({
+    eyes: 'angry', mouth: 'open',
+    back: `<path class="cape" d="M60 108Q22 168 44 200L156 200Q178 168 140 108Z" fill="#b71c1c" stroke="#7a0f0f" stroke-width="3"/><path d="M60 108Q100 126 140 108" fill="none" stroke="#fff" stroke-width="5"/>`,
+    front: `<path d="M68 56L132 56L128 66L72 66Z" fill="#2a2a33" stroke="#000" stroke-width="2"/><path d="M72 58L58 24L88 52Z" fill="#7a1230" stroke="#000" stroke-width="2.5"/><path d="M128 58L142 24L112 52Z" fill="#7a1230" stroke="#000" stroke-width="2.5"/><circle cx="100" cy="61" r="3.6" fill="#ff3b3b"/><path d="M92 106l3 7l3-7M102 106l3 7l3-7" fill="#fff"/>`,
+  }),
+  z4_few: f => ({
+    eyes: 'glow', mouth: 'frown',
+    back: `<g fill="#3b1a5a"><circle class="smoke" cx="46" cy="150" r="22" opacity=".55"/><circle class="smoke" cx="156" cy="146" r="26" opacity=".55" style="animation-delay:.6s"/><circle class="smoke" cx="100" cy="190" r="30" opacity=".55" style="animation-delay:1.2s"/><circle class="smoke" cx="170" cy="90" r="16" opacity=".5" style="animation-delay:.3s"/><circle class="smoke" cx="32" cy="90" r="14" opacity=".5" style="animation-delay:.9s"/></g>`,
+    front: `<path class="smoke" d="M96 16q-8 10 0 18q8-8 0-18z" fill="#5a2a8a" opacity=".8"/>`,
+  }),
+  none: () => ({ eyes: 'dot', mouth: 'smile' }),
+};
+
+// o: { color, adult, baby, alien, sil, wave, cls }
+function catSVG(o) {
+  const uid = 'c' + (++svgUid);
+  const sil = !!o.sil, isAlien = !!o.alien;
+  const f = sil ? SIL : isAlien ? ALIEN : FUR[o.color || 0];
+  const adultId = (!o.baby && !isAlien && !sil) ? o.adult : null;
+  const P = sil ? {} : isAlien ? PROPS.alien(f) : (adultId && PROPS[adultId] ? PROPS[adultId](f) : PROPS.none());
+  const bw = P.fat ? 58 : 46, bh = P.loaf ? 30 : (P.fat ? 42 : 38), by = P.loaf ? 158 : 150;
+  const ci = o.color || 0;
+  let pat = '', headPat = '';
+  if (!sil && !isAlien) {
+    if (ci === 0 || ci === 3) {
+      headPat = `<path d="M100 52v12M89 55l3 10M111 55l-3 10" stroke="${f.dark}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+      pat = `<path d="M54 138h14M54 152h12M146 138h-14M146 152h-12" stroke="${f.dark}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+    } else if (ci === 4) {
+      headPat = `<ellipse cx="74" cy="68" rx="22" ry="20" fill="#222"/><ellipse cx="134" cy="100" rx="12" ry="14" fill="#222"/>`;
+      pat = `<ellipse cx="124" cy="146" rx="22" ry="18" fill="#222"/><ellipse cx="72" cy="168" rx="16" ry="12" fill="#222"/>`;
+    }
+  }
+  const tailTip = ci === 4 && !sil && !isAlien ? '#222' : f.base;
+  const eyes = sil ? '' : eyesSVG(P.eyes || 'dot', f);
+  const mouth = sil ? '' : mouthSVG(P.mouth || 'smile', f);
+  const nose = sil ? '' : `<path d="M95 95h10l-5 6z" fill="#ff8fa3" stroke="${f.line}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  const whisk = sil ? '' : `<path d="M64 98l-24-4M64 104l-24 4M136 98l24-4M136 104l24 4" stroke="${f.whisk}" stroke-width="2" opacity=".7" stroke-linecap="round"/>`;
+  const cheeks = P.cheeks ? `<circle cx="66" cy="102" r="8" fill="#ff8aa0" opacity=".5"/><circle cx="134" cy="102" r="8" fill="#ff8aa0" opacity=".5"/>` : '';
+  const earIn = `fill="${f.ear}"`;
+  const babyBody = o.baby ? `transform="translate(100 192) scale(.62) translate(-100 -192)"` : '';
+  const babyHead = o.baby ? `transform="translate(100 96) scale(1.14) translate(-100 -96)"` : '';
+  const wavePaw = o.wave ? `<g class="wave"><ellipse cx="150" cy="118" rx="9" ry="17" fill="${f.base}" stroke="${f.line}" stroke-width="3" transform="rotate(20 150 118)"/><circle cx="152" cy="106" r="3.4" fill="#ffb1bf"/></g>` : '';
+  const keep = (!sil && (P.eyes === 'shades' || P.eyes === 'glow')) ? 'keep' : '';
+  if (o.view === 'side') return sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep);
+  const cls = ['cat', o.cls || '', keep, sil ? '' : (o.baby || !adultId && !isAlien ? 'idle' : ''),
+    (!sil && adultId) ? 'm-' + adultId : '', (!sil && isAlien && o.adult) ? 'm-alien' : ''].join(' ');
+  const limb = (rot) => `<ellipse cx="70" cy="146" rx="9" ry="19" fill="${f.base}" stroke="${f.line}" stroke-width="3"/><circle cx="70" cy="160" r="4" fill="#ffb1bf"/>`;
+  const faceEyes = sil ? '' : `<g class="eyes fe-n">${eyes}</g>` +
+    ['happy', 'sleep', 'spiral', 'wide', 'angry'].map(t => `<g class="fe fe-${t}">${eyesSVG(t, f)}</g>`).join('');
+  const faceMouth = sil ? '' : `<g class="fm fm-n">${mouth}</g><g class="fm fm-chew">${mouthSVG('open', f)}</g><g class="fm fm-tongue">${mouthSVG('tongue', f)}</g>`;
+  const blush2 = sil ? '' : `<g class="chk2"><circle cx="66" cy="102" r="8" fill="#ff8aa0" opacity=".55"/><circle cx="134" cy="102" r="8" fill="#ff8aa0" opacity=".55"/></g>`;
+
+  return `<svg class="${cls}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="${uid}b"><ellipse cx="100" cy="${by}" rx="${bw}" ry="${bh}"/></clipPath>
+    <clipPath id="${uid}h"><ellipse cx="100" cy="88" rx="44" ry="38"/></clipPath>
+  </defs>
+  <ellipse cx="100" cy="193" rx="${o.baby ? 40 : 62}" ry="7" fill="rgba(0,0,0,.14)"/>
+  <g ${babyBody}>
+    ${o.baby && !isAlien ? '' : (P.back || '')}
+    <g class="tail">
+      <path d="M142 176C190 178 196 124 168 112" fill="none" stroke="${f.line}" stroke-width="19" stroke-linecap="round"/>
+      <path d="M142 176C190 178 196 124 168 112" fill="none" stroke="${f.base}" stroke-width="13" stroke-linecap="round"/>
+      ${ci === 4 && !sil && !isAlien ? `<path d="M186 140C190 128 180 116 168 112" fill="none" stroke="#222" stroke-width="13" stroke-linecap="round"/>` : ''}
+    </g>
+    <g class="hindL"><ellipse cx="68" cy="184" rx="19" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
+    <g class="hindR"><ellipse cx="132" cy="184" rx="19" ry="10" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
+    <g class="torso">
+      <ellipse cx="100" cy="${by}" rx="${bw}" ry="${bh}" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
+      <g clip-path="url(#${uid}b)">${pat}</g>
+      <ellipse cx="100" cy="${by + 8}" rx="${bw * .52}" ry="${bh * .6}" fill="${f.belly}" opacity=".95"/>
+    </g>
+    <g class="legL"><ellipse cx="86" cy="178" rx="10" ry="${P.loaf ? 10 : 16}" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
+    <g class="legR"><ellipse cx="114" cy="178" rx="10" ry="${P.loaf ? 10 : 16}" fill="${f.base}" stroke="${f.line}" stroke-width="3"/></g>
+    <g class="armL">${limb()}</g>
+    <g class="armR"><g transform="translate(200 0) scale(-1 1)">${limb()}</g></g>
+    <g class="head"><g ${babyHead}>
+      <polygon points="60,70 62,26 94,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="140,70 138,26 106,52" fill="${f.base}" stroke="${f.line}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="68,62 68,38 86,54" ${earIn}/>
+      <polygon points="132,62 132,38 114,54" ${earIn}/>
+      <ellipse cx="100" cy="88" rx="44" ry="38" fill="${f.base}" stroke="${f.line}" stroke-width="3"/>
+      <g clip-path="url(#${uid}h)">${headPat}</g>
+      ${cheeks}${blush2}${whisk}${faceEyes}${nose}${faceMouth}
+    </g></g>
+    <g class="pushpaw"><ellipse cx="100" cy="150" rx="13" ry="15" fill="${f.base}" stroke="${f.line}" stroke-width="3"/><circle cx="100" cy="155" r="5" fill="#ffb1bf"/></g>
+    ${wavePaw}
+    <g class="wipepaw"><rect x="120" y="98" width="20" height="62" rx="10" fill="${f.base}" stroke="${f.line}" stroke-width="3"/><circle cx="130" cy="106" r="4.5" fill="#ffb1bf"/></g>
+    <g class="fp">${o.baby && !isAlien ? '' : (P.front || '')}</g>
+  </g>
+</svg>`;
+}
+
+
+/* ===== 옆모습 고양이: 네 발 달린 몸 (오른쪽을 봄, o.left면 왼쪽) ===== */
+const PROPS_SIDE = {
+  alien:   { front: `<path d="M180 48Q172 28 184 12" stroke="#2c6b25" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle class="blink" cx="184" cy="10" r="7" fill="#ff7bd0" stroke="#2c6b25" stroke-width="2"/>`, shades: true },
+  golden:  { front: `<ellipse cx="176" cy="30" rx="24" ry="7" fill="none" stroke="#ffd23f" stroke-width="6"/>` },
+  escape:  { back: `<line x1="86" y1="40" x2="112" y2="82" stroke="#8b5a2b" stroke-width="4"/><circle cx="82" cy="36" r="15" fill="#e6c27a" stroke="#8b5a2b" stroke-width="3"/>` },
+  nip5:    { front: `<path d="M166 46q12-18 26-6q-10 14-26 6z" fill="#5fc86a" stroke="#2f8a3a" stroke-width="2"/>` },
+  play5:   { front: `<path d="M148 62Q176 38 206 58L204 67Q176 48 150 71Z" fill="#e53935" stroke="#a52020" stroke-width="2"/>` },
+  walk5:   { front: `<path d="M136 84Q152 106 172 100L172 112Q150 120 132 100Z" fill="#e53935" stroke="#a52020" stroke-width="2"/>` },
+  kiss5:   { front: `<g class="twinkle"><path transform="translate(190 24) scale(.8)" d="M0 -3C-7 -12 -15 -1 0 10C15 -1 7 -12 0 -3Z" fill="#ff6b9a"/></g>` },
+  dance5:  { front: `<ellipse cx="174" cy="46" rx="24" ry="9" fill="#7c4dff" stroke="#4a2aa8" stroke-width="2.5"/><circle cx="174" cy="37" r="4" fill="#b69cff"/>` },
+  z0_many: { front: `<path d="M176 12L158 52L196 52Z" fill="#ff6fb5" stroke="#c43c86" stroke-width="2.5"/><circle cx="176" cy="10" r="5" fill="#ffe45e"/>` },
+  z0_few:  { back: `<g stroke="#8ec5ff" stroke-width="4" stroke-linecap="round"><line x1="0" y1="70" x2="30" y2="70"/><line x1="2" y1="100" x2="34" y2="100"/><line x1="0" y1="130" x2="30" y2="130"/></g>` },
+  z1_many: { front: `<g transform="translate(160 42) rotate(-20)"><path d="M0 0L-14 -8L-14 8Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><path d="M0 0L14 -8L14 8Z" fill="#ff7bb5" stroke="#c43c86" stroke-width="2"/><circle r="4" fill="#ff4f9a"/></g>` },
+  z2_many: { front: `<g fill="#fff6a0" stroke="#e0a800" stroke-width="1"><polygon class="twinkle" transform="translate(130 30)" points="0,-9 3,-3 9,-3 4,2 6,8 0,5 -6,8 -4,2 -9,-3 -3,-3"/><polygon class="twinkle" transform="translate(212 40)" points="0,-9 3,-3 9,-3 4,2 6,8 0,5 -6,8 -4,2 -9,-3 -3,-3"/></g>` },
+  z2_few:  { front: `<path d="M158 48L162 26L172 40L178 22L184 40L194 26L198 48Z" fill="#ffd23f" stroke="#c9a400" stroke-width="2.5"/>` },
+  z3_many: { front: `<circle class="gum" cx="218" cy="92" r="8" fill="#ff9ac4" stroke="#d65a93" stroke-width="2"/>`, shades: true },
+  z4_many: { back: `<path class="cape" d="M64 70Q22 112 42 162L104 162Q124 112 112 70Z" fill="#b71c1c" stroke="#7a0f0f" stroke-width="3"/>`, front: `<path d="M158 50L198 50L196 58L160 58Z" fill="#2a2a33"/><path d="M160 52L152 24L174 46Z" fill="#7a1230" stroke="#000" stroke-width="2"/><path d="M196 52L204 24L182 46Z" fill="#7a1230" stroke="#000" stroke-width="2"/>` },
+  z4_few:  { back: `<g fill="#3b1a5a"><circle class="smoke" cx="40" cy="120" r="20" opacity=".55"/><circle class="smoke" cx="120" cy="160" r="22" opacity=".55" style="animation-delay:.7s"/><circle class="smoke" cx="170" cy="130" r="16" opacity=".5" style="animation-delay:1.3s"/></g>`, glow: true },
+};
+
+function sideSVG(o, f, P, ci, adultId, isAlien, sil, uid, keep) {
+  const S = sil ? { ...SIL } : f;
+  const far = sil ? SIL.base : (ci === 4 && !isAlien ? '#dedede' : f.dark);
+  const ex = (isAlien ? PROPS_SIDE.alien : (adultId && PROPS_SIDE[adultId])) || {};
+  const sw = `stroke="${S.line}" stroke-width="3"`;
+  const fore = (cls, hx, fill) => `<g class="${cls}"><rect x="${hx - 12}" y="114" width="26" height="57" rx="13" fill="${fill}" ${sw}/></g>`;
+  const hind = (cls, hx, fill) => `<g class="${cls}"><rect x="${hx - 15}" y="112" width="32" height="59" rx="16" fill="${fill}" ${sw}/></g>`;
+  let bodyPat = '', headPat = '';
+  if (!sil && !isAlien) {
+    if (ci === 0 || ci === 3) {
+      bodyPat = `<path d="M70 80v14M88 76v16M106 74v16M124 76v14" stroke="${f.dark}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+      headPat = `<path d="M170 48v10M180 48l-2 10M160 52l4 9" stroke="${f.dark}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+    } else if (ci === 4) {
+      bodyPat = `<ellipse cx="90" cy="96" rx="24" ry="18" fill="#222"/><ellipse cx="142" cy="122" rx="16" ry="12" fill="#222"/>`;
+      headPat = `<ellipse cx="160" cy="60" rx="20" ry="16" fill="#222"/>`;
+    }
+  }
+  const eyeCol = f.eye;
+  const dot = `<circle cx="190" cy="70" r="9.5" fill="${eyeCol}" stroke="${S.line}" stroke-width="1.4"/><circle cx="191" cy="70" r="5.6" fill="#111"/><circle cx="188" cy="66" r="2.8" fill="#fff"/><circle cx="193" cy="74" r="1.3" fill="#fff"/>`;
+  const arc = up => `<path d="M182 ${up ? 73 : 69} q8 ${up ? -10 : 9} 16 0" fill="none" stroke="${S.line}" stroke-width="3.2" stroke-linecap="round"/>`;
+  const eyes = sil ? '' : `<g class="eyes fe-n">${dot}</g>
+    <g class="fe fe-happy">${arc(true)}</g><g class="fe fe-sleep">${arc(false)}</g>
+    <g class="fe fe-wide"><circle cx="190" cy="70" r="9" fill="#fff" stroke="${S.line}" stroke-width="2"/><circle cx="192" cy="70" r="3.4" fill="#111"/></g>
+    <g class="fe fe-angry">${dot}<path d="M180 59L200 66" stroke="${S.line}" stroke-width="3.4" stroke-linecap="round"/></g>
+    <g class="fe fe-spiral"><circle cx="190" cy="70" r="9" fill="#fff" stroke="${S.line}" stroke-width="1.5"/><path d="M190 70a1.6 1.6 0 1 1 3.2 0a3.6 3.6 0 1 1-7.2 0a5.6 5.6 0 1 1 11.2 0" fill="none" stroke="#7a4aa0" stroke-width="1.6"/></g>`;
+  const shades = ex.shades ? `<rect x="178" y="61" width="30" height="17" rx="7" fill="#111"/><path d="M178 68L152 64" stroke="#111" stroke-width="3"/><path d="M183 66l8-2" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/>` : '';
+  const glow = ex.glow ? `<circle cx="190" cy="70" r="12" fill="#ff2a2a" opacity=".3"/><circle cx="190" cy="70" r="7" fill="#ff2a2a"/><circle cx="190" cy="70" r="2.4" fill="#220"/>` : '';
+  const mouthStroke = `fill="none" stroke="${S.line}" stroke-width="2.6" stroke-linecap="round"`;
+  const mouths = sil ? '' : `<g class="fm fm-n"><path d="M210 88v3M210 91q-4 5-9 1M210 91q4 5 9 1" ${mouthStroke}/></g>
+    <g class="fm fm-chew"><path d="M200 89q8 14 20 2z" fill="#7a2030" stroke="${S.line}" stroke-width="2"/><ellipse cx="210" cy="95" rx="5" ry="3" fill="#ff7f95"/></g>
+    <g class="fm fm-tongue"><path d="M212 86q-5 7-12 5" ${mouthStroke}/><path d="M203 91q4 13 9 0z" fill="#ff7f95" stroke="${S.line}" stroke-width="1.6"/></g>`;
+  const nose = sil ? '' : `<ellipse cx="211" cy="83" rx="4.6" ry="3.4" fill="#ff8fa3" stroke="${S.line}" stroke-width="1.2"/>`;
+  const whisk = sil ? '' : `<path d="M196 88l-26-6M196 93l-26 2M196 98l-24 10" stroke="${S.whisk}" stroke-width="2" opacity=".75" stroke-linecap="round" fill="none"/>`;
+  const blush = sil ? '' : `<circle cx="186" cy="90" r="9" fill="#ff8aa0" opacity=".42" class="sBlushBase"/><circle class="sBlush" cx="186" cy="90" r="9" fill="#ff8aa0" opacity=".55"/>`;
+  const babyT = o.baby ? `transform="translate(120 172) scale(.62) translate(-120 -172)"` : '';
+  const cls = ['cat', 's', keep, o.left ? 'left' : ''].join(' ');
+  return `<svg class="${cls}" viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="${uid}sb"><ellipse cx="108" cy="108" rx="54" ry="34"/></clipPath>
+    <clipPath id="${uid}sh"><ellipse cx="176" cy="76" rx="38" ry="33"/></clipPath>
+  </defs>
+  <ellipse cx="120" cy="171" rx="${o.baby ? 62 : 84}" ry="7" fill="rgba(0,0,0,.14)"/>
+  <g class="sflip"><g ${babyT}><g class="sroot">
+    ${ex.back || ''}
+    <g class="sTail">
+      <path d="M56 110C14 124 4 70 34 48" fill="none" stroke="${S.line}" stroke-width="17" stroke-linecap="round"/>
+      <path d="M56 110C14 124 4 70 34 48" fill="none" stroke="${S.base}" stroke-width="11" stroke-linecap="round"/>
+      ${ci === 4 && !sil && !isAlien ? `<path d="M16 70C20 58 28 52 34 48" fill="none" stroke="#222" stroke-width="11" stroke-linecap="round"/>` : ''}
+    </g>
+    ${fore('sF2', 158, far)}${hind('sH2', 64, far)}
+    <g class="sBody">
+      <ellipse cx="146" cy="104" rx="28" ry="30" fill="${S.base}" ${sw}/>
+      <ellipse cx="108" cy="108" rx="54" ry="34" fill="${S.base}" ${sw}/>
+      <g clip-path="url(#${uid}sb)">${bodyPat}<ellipse cx="110" cy="138" rx="40" ry="12" fill="${S.belly}"/></g>
+    </g>
+    ${hind('sH1', 80, S.base)}${fore('sF1', 144, S.base)}
+    <g class="sPaws"><ellipse cx="176" cy="164" rx="15" ry="8" fill="${S.base}" ${sw}/><ellipse cx="198" cy="165" rx="14" ry="7.5" fill="${S.base}" ${sw}/><ellipse cx="68" cy="150" rx="30" ry="22" fill="${S.base}" ${sw}/><ellipse cx="100" cy="165" rx="14" ry="7" fill="${S.base}" ${sw}/></g>
+    <g class="sHead"><g transform="translate(176 84) scale(${o.baby ? 1.34 : 1.2}) translate(-176 -80)">
+      <path d="M146 62Q142 24 154 22Q172 28 188 46Z" fill="${S.base}" ${sw} stroke-linejoin="round"/>
+      <path d="M180 44Q198 24 208 24Q216 36 214 64Z" fill="${S.base}" ${sw} stroke-linejoin="round"/>
+      <path d="M152 48Q151 34 156 32Q166 36 174 44Z" fill="${S.ear}"/>
+      <path d="M190 44Q200 34 206 34Q209 42 208 54Z" fill="${S.ear}"/>
+      <ellipse cx="176" cy="76" rx="38" ry="33" fill="${S.base}" ${sw}/>
+      <g clip-path="url(#${uid}sh)">${headPat}</g>
+      <ellipse cx="205" cy="90" rx="15" ry="12" fill="${S.belly}" opacity=".9"/>
+      ${blush}${whisk}${eyes}${glow}${shades}${nose}${mouths}
+      ${ex.front || ''}
+    </g></g>
+  </g></g></g>
+</svg>`;
+}
+
+function boxSVG() {
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+  <g class="flapL"><rect x="30" y="42" width="72" height="26" rx="3" fill="#e7b97a" stroke="#8a5a2b" stroke-width="3"/></g>
+  <g class="flapR"><rect x="98" y="42" width="72" height="26" rx="3" fill="#e7b97a" stroke="#8a5a2b" stroke-width="3"/></g>
+  <rect x="30" y="62" width="140" height="92" rx="4" fill="#d9a066" stroke="#8a5a2b" stroke-width="3"/>
+  <rect x="90" y="62" width="20" height="92" fill="#f0d9a8" opacity=".9"/>
+  <rect x="42" y="100" width="40" height="34" rx="3" fill="#fff" stroke="#8a5a2b" stroke-width="2"/>
+  <text x="62" y="116" font-size="11" text-anchor="middle" fill="#8a5a2b" font-weight="bold">택배</text>
+  <path d="M48 124h28" stroke="#8a5a2b" stroke-width="2"/>
+  <text x="138" y="116" font-size="20" text-anchor="middle">🐾</text>
+</svg>`;
+}
+
+/* =====================================================================
+   소리 (Web Audio): BGM + 외계냥 말소리
+   ===================================================================== */
+let AC = null, master = null;
+function ac() {
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    AC = new C();
+    master = AC.createGain();
+    master.gain.value = .8;
+    master.connect(AC.destination);
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+const soundOn = () => state.sound !== false;
+
+function tone(freq, t, dur, type, vol, glideTo) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, dur / 3));
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + .05);
+}
+
+// 외계냥 말소리: 살짝 기계음 같은 귀여운 "냥"
+function nyan() {
+  if (!soundOn() || !ac()) return;
+  const t = AC.currentTime;
+  const base = [523, 587, 659, 784, 880, 988][Math.floor(Math.random() * 6)];
+  const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter();
+  o.type = 'square';
+  fl.type = 'lowpass'; fl.frequency.value = 1700;
+  o.frequency.setValueAtTime(base, t);
+  o.frequency.exponentialRampToValueAtTime(base * .7, t + .1);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(.05, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .12);
+  o.connect(fl); fl.connect(g); g.connect(master);
+  o.start(t); o.stop(t + .14);
+}
+
+// BGM: 느긋한 마을 산책 느낌 (스윙 리듬, 재즈풍 7th 코드, 마림바 멜로디, 브러시 소리) 8마디 반복
+const BGM_CHORDS = [[-12, -8, -5, -1], [-5, -1, 2, 7], [-3, 0, 4, 7], [-7, -3, 0, 4], [-12, -8, -5, -1], [-5, -1, 2, 7], [-7, -3, 0, 4], [-5, 0, 2, 5]];
+const BGM_ROOT = [-12, -17, -15, -19, -12, -17, -19, -17];
+const BGM_MELODY = [
+  [16, null, 19, null, 21, null, 19, null],
+  [14, null, 19, null, 23, null, 19, null],
+  [16, null, 21, null, 24, null, 21, null],
+  [17, null, 21, null, 24, null, 21, 17],
+  [16, null, 19, null, 24, null, 19, 16],
+  [14, null, 19, null, 23, null, 26, null],
+  [21, null, 17, null, 21, null, 24, null],
+  [23, null, 19, null, 14, null, null, null],
+];
+const sm = s => 261.63 * Math.pow(2, s / 12);
+let bgmTimer = null, bgmNext = 0, bgmStep = 0, bgmWanted = false, bgmBus = null, noiseBuf = null;
+
+function bgmSetup() {
+  if (bgmBus) return;
+  bgmBus = AC.createGain(); bgmBus.gain.value = 1; bgmBus.connect(master);
+  const dl = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain(), lp = AC.createBiquadFilter();
+  dl.delayTime.value = .34; fb.gain.value = .28; wet.gain.value = .2;
+  lp.type = 'lowpass'; lp.frequency.value = 2200;
+  bgmBus.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(master);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * .2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function voice(freq, t, dur, type, vol, atk, cut) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + (atk || .008));
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  if (cut) {
+    const f = AC.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(cut * 2.2, t); f.frequency.exponentialRampToValueAtTime(cut * .7, t + dur);
+    o.connect(f); f.connect(g);
+  } else o.connect(g);
+  g.connect(bgmBus);
+  o.start(t); o.stop(t + dur + .05);
+}
+// 멜로디: 둥글고 부드러운 소리 (천천히 켜지고 길게 이어져 귀에 거슬리지 않음)
+const marimba = (f, t, v) => { voice(f, t, .9, 'sine', v, .02); voice(f * 2, t, .45, 'sine', v * .22, .02); };
+// 부드러운 피아노 느낌 코드 (살짝 아르페지오처럼 퍼짐)
+const keys = (arr, t, dur, v) => arr.forEach((c, i) => voice(sm(c), t + i * .018, dur, 'triangle', v, .012, sm(c) * 3));
+function brush(t, v) {
+  const n = AC.createBufferSource(), g = AC.createGain(), bp = AC.createBiquadFilter();
+  n.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = .7;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+  n.connect(bp); bp.connect(g); g.connect(bgmBus); n.start(t); n.stop(t + .17);
+}
+
+function bgmTick() {
+  if (!AC) return;
+  bgmSetup();
+  const eighth = 60 / 104 / 2;
+  while (bgmNext < AC.currentTime + .6) {
+    const bar = Math.floor(bgmStep / 8) % 8, beat = bgmStep % 8;
+    const t = bgmNext + (beat % 2 ? eighth * .34 : 0);          // 스윙: 뒤쪽 8분음표를 살짝 늦춤
+    // 워킹 베이스
+    if (beat === 0) voice(sm(BGM_ROOT[bar]), t, eighth * 3, 'sine', .15, .012);
+    if (beat === 4) voice(sm(BGM_ROOT[bar] + 7), t, eighth * 2.6, 'sine', .11, .012);
+    if (beat === 6) voice(sm(BGM_ROOT[bar] + 12), t, eighth * 1.6, 'sine', .07, .012);
+    // 코드: 1박, 2박 뒷박, 3박 약하게
+    if (beat === 0) keys(BGM_CHORDS[bar], t, eighth * 3.2, .036);
+    if (beat === 3) keys(BGM_CHORDS[bar], t, eighth * 1.8, .026);
+    if (beat === 6) keys(BGM_CHORDS[bar], t, eighth * 1.8, .02);
+    // 브러시: 2, 4박
+    if (beat === 2 || beat === 6) brush(t, .035);
+    if (beat === 0 || beat === 4) brush(t, .012);
+    // 멜로디
+    const n = BGM_MELODY[bar][beat];
+    if (n !== null) marimba(sm(n), t, .06);
+    bgmNext += eighth;
+    bgmStep++;
+  }
+}
+function startBGM() {
+  bgmWanted = true;
+  if (!soundOn() || !ac() || bgmTimer) return;
+  bgmNext = AC.currentTime + .1;
+  bgmTimer = setInterval(bgmTick, 200);
+  bgmTick();
+}
+function stopBGM() { clearInterval(bgmTimer); bgmTimer = null; }
+
+function renderSound() {
+  $('btn-sound').textContent = soundOn() ? '🔊 소리 켜기/끄기 (켜짐)' : '🔇 소리 켜기/끄기 (꺼짐)';
+}
+$('btn-sound').addEventListener('click', () => {
+  state.sound = !soundOn();
+  if (state.sound) { if (bgmWanted) startBGM(); else ac(); } else stopBGM();
+  renderSound();
+  save();
+});
+
 /* ===== 화면 전환 ===== */
 const SCREENS = ['start', 'game', 'result', 'dex', 'help'];
+let busy = false;           // 진화·외계냥 연출 중
 
 function show(name) {
   if (!SCREENS.includes(name)) name = 'start';
+  if (name === 'game' && state.cat.alien && state.cat.adult && !busy) name = 'result';  // 외계냥은 연출 뒤 떠남
   state.screen = name;
+  if (name !== 'help') stopHelp();
   if (name === 'dex') renderDex();
   if (name === 'game') enterGame();
   if (name === 'result') renderResult();
-  SCREENS.forEach(n =>
-    document.getElementById('screen-' + n).classList.toggle('active', n === name));
+  if (name === 'help') startHelp(0);
+  SCREENS.forEach(n => $('screen-' + n).classList.toggle('active', n === name));
   save();
 }
 
@@ -223,17 +1166,6 @@ function zoneIndex(g) {
   if (g <= 60) return 3;   // 분노
   return 4;                // 매우 분노
 }
-
-const MOTION_TEXT = {
-  feed:  c => c >= 3 ? '냠냠… 배부르다냥! (배를 통통 두드림)' : '냠냠냠',
-  nip:   () => '취해서 데굴데굴 뒹군다',
-  play:  () => '우다다다! 사냥 중',
-  walk:  () => Math.random() < 0.5 ? '도망갔다!' : '할퀴었다!',
-  kiss:  () => '앞발로 밀어낸다',
-  pet:   () => '골골골골…',
-  dance: () => '뒤뚱뒤뚱 같이 춤춘다',
-  sleep: () => '쿨쿨…',
-};
 
 function judgeAdult(cat) {
   const c = cat.counts, z = zoneIndex(cat.gauge);
@@ -250,40 +1182,318 @@ function applyGauge(g, a) {
   return Math.min(GAUGE_MAX, Math.max(GAUGE_MIN, g));
 }
 
+/* ===== 행동 모션: 걷고, 먹고, 뒹굴고, 엎드려 잔다 ===== */
+function say(text) {
+  const el = $('cat-msg');
+  el.textContent = text;
+  el.classList.remove('say'); void el.offsetWidth; el.classList.add('say');
+}
+
+function fx(list) {
+  const box = $('fx');
+  list.forEach((e, i) => {
+    const s = document.createElement('span');
+    s.textContent = e;
+    s.style.left = (36 + Math.random() * 26) + '%';
+    s.style.top = (34 + Math.random() * 20) + '%';
+    s.style.animationDelay = (i * .12) + 's';
+    box.appendChild(s);
+    setTimeout(() => s.remove(), 1700);
+  });
+}
+
+const PROP_IDS = ['p-bowl', 'p-toy', 'p-hand', 'p-leaf', 'p-kiss', 'p-slash'];
+const POSES = ['busy', 'walk', 'run', 'eat', 'sniff', 'belly', 'stalk', 'leap', 'swipe', 'back', 'loaf', 'kiss', 'pet', 'dance', 'yawn', 'p-sleep',
+  'e-happy', 'e-sleep', 'e-spiral', 'e-wide', 'e-angry', 'm-chew', 'm-open', 'm-tongue', 'm-none', 'blush'];
+let seqTimers = [], seqAnims = [], acting = false, cx = 0;
+const svgEl = () => $('cat-holder').querySelector('svg');
+
+function pose(add, rem) {
+  const sv = svgEl(); if (!sv) return;
+  (rem || []).forEach(c => sv.classList.remove(c));
+  (add || []).forEach(c => sv.classList.add(c));
+}
+function A(el, frames, ms, opt) {
+  const a = el.animate(frames, Object.assign({ duration: ms, fill: 'forwards', easing: 'ease-in-out' }, opt || {}));
+  seqAnims.push(a);
+  return a;
+}
+function at(ms, fn) { seqTimers.push(setTimeout(fn, ms)); }
+function moveX(x, ms, easing) {                 // 고양이를 옆으로 걸어 이동
+  A($('cat-motion'), [{ transform: `translateX(${cx}%)` }, { transform: `translateX(${x}%)` }], ms, easing ? { easing } : {});
+  cx = x;
+}
+function resetSeq() {
+  seqTimers.forEach(clearTimeout); seqTimers = [];
+  seqAnims.forEach(a => { try { a.cancel(); } catch (e) {} }); seqAnims = [];
+  cx = 0;
+  if (seqView) { seqView = false; holderKey = null; }
+  PROP_IDS.forEach(id => { $(id).style.display = 'none'; });
+  const sv = svgEl(); if (sv) POSES.forEach(c => sv.classList.remove(c));
+  $('cat-motion').style.transformOrigin = '';
+}
+
+let seqView = false;
+function setView(view, left) {                 // 앞모습 ↔ 옆모습 (네 발 동작)
+  const c = state.cat;
+  $('cat-holder').innerHTML = catSVG({ color: c.color, adult: c.adult, alien: c.alien, baby: !c.adult, view, left });
+  holderKey = 'seq'; seqView = true;
+}
+
+const MOTION_SEQ = {
+  // 사료: 그릇이 슥 밀려오고, 네 발로 걸어가 고개를 숙이고 냠냠. 배가 부르면 앞모습으로 배를 두드림
+  feed(n) {
+    const bowl = $('p-bowl'); bowl.style.display = 'block';
+    A(bowl, [{ transform: 'translateX(430%)' }, { transform: 'translateX(0)' }], 650, { easing: 'ease-out' });
+    setView('side'); pose(['busy', 'walk']); moveX(38, 1300, 'ease-in-out');
+    at(1300, () => { pose(['eat', 'e-happy', 'm-chew', 'blush'], ['walk']); fx(['😋']); });
+    let t = 2800;
+    if (n >= 3) {
+      at(2800, () => { setView('front'); pose(['busy', 'belly', 'e-happy', 'blush', 'm-open']); fx(['🥰']); });
+      t = 3900;
+    }
+    at(t, () => {
+      setView('side', true); pose(['busy', 'walk']);
+      A(bowl, [{ transform: 'translateX(0)' }, { transform: 'translateX(430%)' }], 600, { easing: 'ease-in' });
+      moveX(0, 1300, 'ease-in-out');
+    });
+    return { text: n >= 3 ? '냠냠… 배부르다냥! (배를 통통 두드림)' : '냠냠냠', total: t + 1500 };
+  },
+  // 캣닢: 냄새를 맡고, 발라당 누워서 배를 보이며 이리저리 구름
+  nip() {
+    const leaf = $('p-leaf'); leaf.style.display = 'block';
+    A(leaf, [{ transform: 'translateY(-420%) rotate(0)', opacity: 1 }, { transform: 'translateY(0) rotate(25deg)', opacity: 1 }], 600, { easing: 'ease-in' });
+    setView('side'); pose(['busy', 'sniff', 'e-wide']);
+    at(700, () => { pose(['e-spiral', 'm-tongue', 'blush'], ['e-wide', 'sniff']); fx(['🌀']); });
+    at(1300, () => { A(leaf, [{ opacity: 1 }, { opacity: 0 }], 300); pose(['back']); });          // 발라당
+    at(1500, () => {
+      const m = $('cat-motion'); m.style.transformOrigin = '50% 85%';
+      A(m, [
+        { transform: 'translateX(0) rotate(0deg)' },
+        { transform: 'translateX(14%) rotate(-12deg)', offset: .18 },
+        { transform: 'translateX(30%) rotate(12deg)', offset: .4 },
+        { transform: 'translateX(8%) rotate(-12deg)', offset: .62 },
+        { transform: 'translateX(-14%) rotate(12deg)', offset: .84 },
+        { transform: 'translateX(0) rotate(0deg)' }], 2300, { easing: 'ease-in-out' });
+    });
+    at(3900, () => { pose([], ['back']); });
+    return { text: '발라당 누워서 데굴데굴 뒹군다', total: 4800 };
+  },
+  // 놀아주기: 장난감을 노려보고 엉덩이를 흔들다 점프, 신나서 달려감
+  play() {
+    const toy = $('p-toy'); toy.style.display = 'block';
+    A(toy, [{ transform: 'rotate(-22deg)' }, { transform: 'rotate(26deg)' }, { transform: 'rotate(-16deg)' }, { transform: 'rotate(22deg)' }], 1600);
+    setView('side'); pose(['busy', 'stalk']);
+    at(1600, () => {
+      pose(['leap', 'e-happy', 'm-open'], ['stalk']);
+      A($('cat-motion'), [{ transform: 'translate(0,0) rotate(0deg)' }, { transform: 'translate(16%,-52%) rotate(-6deg)', offset: .5 }, { transform: 'translate(32%,0) rotate(6deg)' }], 800, { easing: 'cubic-bezier(.3,.1,.6,.9)' });
+      cx = 32;
+      A(toy, [{ transform: 'rotate(22deg)' }, { transform: 'rotate(-60deg)' }], 400);
+      fx(['✨']);
+    });
+    at(2450, () => { setView('side', true); pose(['busy', 'run', 'e-happy', 'm-open']); moveX(-14, 1000, 'ease-in-out'); });
+    at(3500, () => { setView('side'); pose(['busy', 'walk', 'e-happy']); moveX(0, 700, 'ease-out'); });
+    return { text: '신나서 우다다! 사냥 성공', total: 4300 };
+  },
+  // 산책: 옆모습으로 네 발로 도망가거나, 앞발로 휙휙 할퀸다
+  walk() {
+    if (Math.random() < .5) {
+      setView('side'); pose(['busy', 'run', 'e-wide', 'm-open']); moveX(190, 1000, 'ease-in'); fx(['💨', '💨']);
+      at(1100, () => moveX(-190, 10));
+      at(1600, () => { pose(['walk'], ['run', 'e-wide', 'm-open']); moveX(0, 1400, 'ease-out'); });
+      return { text: '도망갔다!', total: 3200 };
+    }
+    setView('side'); pose(['busy', 'swipe', 'e-angry', 'm-open']);
+    at(300, () => {
+      const sl = $('p-slash'); sl.style.display = 'block';
+      A(sl, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .25 }, { transform: 'scale(1.05)', opacity: 1, offset: .7 }, { transform: 'scale(1.1)', opacity: 0 }], 1100);
+      fx(['💢']);
+    });
+    return { text: '할퀴었다!', total: 2000 };
+  },
+  // 뽀뽀: 얼굴을 뒤로 빼고 앞발 하나로 얼굴을 쓱쓱 닦아 밀어낸다
+  kiss() {
+    const k = $('p-kiss'); k.style.display = 'block';
+    A(k, [{ transform: 'translateX(260%) scale(.6)', opacity: 0 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], 600, { easing: 'ease-out' });
+    at(600, () => pose(['kiss', 'e-angry', 'blush']));
+    at(1300, () => {
+      A(k, [{ transform: 'translateX(0) scale(1) rotate(0)', opacity: 1 }, { transform: 'translateX(330%) scale(.7) rotate(50deg)', opacity: 0 }], 650, { easing: 'ease-in' });
+      fx(['💢']);
+    });
+    return { text: '앞발로 얼굴을 쓱쓱 닦으며 밀어낸다', total: 2700 };
+  },
+  // 쓰다듬기: 앉아서 손에 머리를 기대고 눈을 감고 골골
+  pet() {
+    const h = $('p-hand'); h.style.display = 'block';
+    A(h, [
+      { transform: 'translate(0,-70%)', opacity: 0 },
+      { transform: 'translate(0,0)', opacity: 1, offset: .15 },
+      { transform: 'translate(-50%,0)', offset: .38 },
+      { transform: 'translate(50%,0)', offset: .62 },
+      { transform: 'translate(-30%,0)', offset: .82 },
+      { transform: 'translate(0,-70%)', opacity: 0 }], 2400);
+    pose(['pet', 'e-happy', 'blush']);
+    at(500, () => fx(['💗']));
+    at(1400, () => fx(['💗', '🎶']));
+    return { text: '골골골골…', total: 2700 };
+  },
+  // 춤: 두 발로 일어서서 양팔을 번갈아 올리며 뒤뚱뒤뚱
+  dance() {
+    pose(['dance', 'e-happy', 'm-open']);
+    A($('cat-motion'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-14%)' }, { transform: 'translateX(0)' }, { transform: 'translateX(14%)' }, { transform: 'translateX(0)' }], 2400);
+    fx(['🎵']); at(900, () => fx(['🎶'])); at(1700, () => fx(['🎵', '💃']));
+    return { text: '뒤뚱뒤뚱 같이 춤춘다', total: 2700 };
+  },
+  // 재우기: 하품하고 옆으로 엎드려서(식빵) 눈을 감고 쿨쿨
+  sleep() {
+    setView('side'); pose(['busy', 'yawn', 'e-sleep', 'm-open']);
+    at(900, () => { pose(['loaf', 'e-sleep', 'm-none'], ['yawn', 'm-open']); fx(['💤']); });
+    at(2000, () => fx(['💤', '💤']));
+    at(3400, () => pose([], ['loaf', 'e-sleep', 'm-none']));
+    return { text: '쿨쿨…', total: 4200 };
+  },
+};
+
+// 새끼는 머리가 낮고 성묘는 높아서, 소품 높이를 맞춤
+function placeProps() {
+  const adult = !!state.cat.adult;
+  $('p-hand').style.top = adult ? '40%' : '54%';
+  $('p-kiss').style.top = adult ? '56%' : '68%';
+  $('p-slash').style.top = adult ? '46%' : '55%';
+}
+
+function runMotion(id, n, done) {
+  resetSeq();
+  placeProps();
+  acting = true;
+  renderGame();
+  pose(['busy']);
+  const m = MOTION_SEQ[id](n);
+  say(m.text);
+  at(m.total, () => { resetSeq(); acting = false; renderGame(); if (done) done(); });
+}
+
 function onAction(a) {
   const cat = state.cat;
-  if (cat.color === null) return;                 // 상자 열리기 전
-  const msg = MOTION_TEXT[a.id](cat.counts[a.id] + 1);
-  if (cat.adult) {                                // 성묘: 모션만, 성장 없음
-    document.getElementById('cat-msg').textContent = msg;
-    return;
+  if (cat.color === null || busy || acting) return;   // 상자 열리기 전 / 연출 중
+  startBGM_once();
+  const grow = !cat.adult;                            // 성묘: 모션만, 성장 없음
+  const n = cat.counts[a.id] + 1;
+  if (grow) {
+    cat.counts[a.id]++;
+    cat.steps++;
+    cat.gauge = applyGauge(cat.gauge, a);
   }
-  cat.counts[a.id]++;
-  cat.steps++;
-  cat.gauge = applyGauge(cat.gauge, a);
-  document.getElementById('cat-msg').textContent = msg;
-  if (cat.steps >= MAX_STEPS) {
-    if (cat.alien) {                              // 외계냥: 판정·도감 기록 없이 떠남
-      cat.adult = 'alien';
-      show('result');
-      return;
-    }
-    cat.adult = judgeAdult(cat);
-    const got = state.dex[cat.adult] || (state.dex[cat.adult] = []);
-    if (!got.includes(cat.color)) got.push(cat.color);
-    show('result');
-    return;
-  }
-  renderGame();
+  const last = grow && cat.steps >= MAX_STEPS;
+  if (last) busy = true;
   save();
+  runMotion(a.id, n, last ? finishGrowing : null);
+}
+
+function startBGM_once() { if (!bgmWanted) startBGM(); }
+
+function finishGrowing() {
+  const cat = state.cat;
+  busy = true;
+  renderGame();
+  if (cat.alien) {                                // 외계냥: 판정·도감 기록 없이 떠남
+    cat.adult = 'alien';
+    save();
+    setTimeout(alienFinale, 900);
+    return;
+  }
+  cat.adult = judgeAdult(cat);
+  const got = state.dex[cat.adult] || (state.dex[cat.adult] = []);
+  if (!got.includes(cat.color)) got.push(cat.color);
+  save();
+  setTimeout(() => {                              // 황금빛 번쩍
+    const fl = $('flash');
+    fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+    setTimeout(() => { holderKey = null; renderGame(); }, 600);     // 번쩍 속에서 성묘로
+    setTimeout(() => { fl.classList.remove('on'); busy = false; show('result'); }, 1650);
+  }, 700);
+}
+
+/* ===== 날씨: 맑음 / 흐림 / 비 / 번개 (창문 밖) ===== */
+const WEATHERS = ['sunny', 'cloudy', 'rainy', 'stormy'];
+let weather = 'sunny', boltTimer = null;
+function setWeather(w) {
+  weather = w;
+  const h = $('house');
+  WEATHERS.forEach(x => h.classList.remove('w-' + x));
+  h.classList.add('w-' + w);
+  clearTimeout(boltTimer);
+  if (w === 'stormy') scheduleBolt();
+}
+function scheduleBolt() {
+  boltTimer = setTimeout(() => {
+    if (weather !== 'stormy') return;
+    const el = $('wfx');
+    const flash = ms => { el.classList.add('bolt'); setTimeout(() => el.classList.remove('bolt'), ms); };
+    flash(130); setTimeout(() => flash(190), 280);
+    scheduleBolt();
+  }, 1800 + Math.random() * 2600);
+}
+setInterval(() => {                                   // 20초마다 다른 날씨로
+  const others = WEATHERS.filter(w => w !== weather);
+  setWeather(others[Math.floor(Math.random() * others.length)]);
+}, 20000);
+
+/* ===== 외계냥 떠나는 연출 ===== */
+let typer = null;
+function typeText(el, text, onChar, onDone, speed) {
+  let k = 0, stopped = false, t = null;
+  el.textContent = '';
+  function step() {
+    if (stopped) return;
+    if (k < text.length) {
+      k++;
+      el.textContent = text.slice(0, k);
+      if (text[k - 1].trim() && onChar) onChar();
+      t = setTimeout(step, speed || 65);
+    } else if (onDone) onDone();
+  }
+  step();
+  return { stop() { stopped = true; clearTimeout(t); }, skip() { stopped = true; clearTimeout(t); el.textContent = text; if (onDone) onDone(); } };
+}
+
+let finaleTimers = [];
+function alienFinale() {
+  const house = $('house'), bub = $('house-bubble');
+  $('cat-holder').innerHTML = catSVG({ alien: true, adult: 'alien', wave: true });
+  holderKey = 'finale';
+  house.classList.add('ufo-on');
+  finaleTimers.push(setTimeout(() => {
+    bub.classList.add('show');
+    typer = typeText(bub, '즐거웠다 닝겐! 키워줘서 고맙다냥!', nyan, null, 90);
+  }, 2000));
+  finaleTimers.push(setTimeout(() => { bub.classList.remove('show'); $('cat-motion').classList.add('beamup'); }, 6200));
+  finaleTimers.push(setTimeout(() => house.classList.add('ufo-leave'), 8000));
+  finaleTimers.push(setTimeout(() => { resetStage(); busy = false; show('result'); }, 9300));
+}
+
+function resetStage() {
+  finaleTimers.forEach(clearTimeout); finaleTimers = [];
+  if (typer) typer.stop();
+  const house = $('house');
+  house.classList.remove('ufo-on', 'ufo-leave');
+  $('house-bubble').classList.remove('show');
+  $('house-bubble').textContent = '';
+  $('cat-motion').classList.remove('beamup');
+  resetSeq();
+  acting = false;
+  $('flash').classList.remove('on');
+  holderKey = null;
 }
 
 /* ===== 키우기 화면 ===== */
-const actionsBox = document.getElementById('actions');
+const actionsBox = $('actions');
 ACTIONS.forEach(a => {
   const b = document.createElement('button');
-  b.textContent = a.name;
+  b.innerHTML = `<span class="em">${a.emoji}</span>${a.name}`;
   b.dataset.action = a.id;
+  b.style.setProperty('--bg', a.bg);
+  b.style.setProperty('--sh', a.sh);
   b.addEventListener('click', () => onAction(a));
   actionsBox.appendChild(b);
 });
@@ -293,53 +1503,77 @@ function alienReady() {
   return !state.alienDone && ADULTS.every(a => (state.dex[a.id] || []).length > 0);
 }
 
-function catLabel(c) {
-  if (c.alien) return c.adult ? '외계냥' : '외계애기냥';
-  const adult = ADULTS.find(a => a.id === c.adult);
-  return adult ? `${COLORS[c.color]} ${adult.name}` : `새끼 ${COLORS[c.color]}`;
-}
+let boxTimer = null, holderKey = null, revealing = false;
 
-let boxTimer = null;
 function enterGame() {
   clearTimeout(boxTimer);
-  document.getElementById('cat-msg').textContent = '';
-  if (state.cat.color === null) {                 // 택배상자 → 잠시 뒤 새끼 고양이
-    renderGame();
-    boxTimer = setTimeout(() => {
-      if (alienReady()) {                         // 20종을 다 모았으면 딱 한 번 외계애기냥
-        state.cat.alien = true;
-        state.cat.color = 0;
-        state.alienDone = true;
-      } else {
-        state.cat.color = Math.floor(Math.random() * COLORS.length);
-      }
-      document.getElementById('cat-msg').textContent = '뿅!';
-      renderGame();
-      save();
-    }, 1000);
+  if (!busy) resetStage();
+  $('cat-msg').textContent = '';
+  renderGame();
+  if (state.cat.color === null) boxTimer = setTimeout(revealCat, 1200);   // 택배상자 → 새끼 고양이
+}
+
+function revealCat() {
+  const c = state.cat;
+  if (c.color !== null) return;
+  if (alienReady()) {                             // 20종을 다 모았으면 딱 한 번 외계애기냥
+    c.alien = true;
+    c.color = 0;
+    state.alienDone = true;
   } else {
-    renderGame();
+    c.color = Math.floor(Math.random() * COLORS.length);
   }
+  save();
+  revealing = true;
+  $('box-holder').classList.add('open');
+  renderGame();
+  const h = $('cat-holder');
+  h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
+  say('뿅!');
+  fx(['✨', '⭐', '✨']);
+  setTimeout(() => { revealing = false; $('box-holder').classList.add('gone'); }, 1200);
 }
 
 function renderGame() {
   const c = state.cat;
-  document.getElementById('progress').textContent = `${c.steps} / ${MAX_STEPS}`;
+  $('progress').textContent = `${c.steps} / ${MAX_STEPS}`;
+  $('pbar-fill').style.width = (c.steps / MAX_STEPS * 100) + '%';
   const pct = (c.gauge - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN) * 100;
-  document.getElementById('gauge-marker').style.top = pct + '%';
-  document.getElementById('zone-now').textContent = '지금: ' + ZONES[zoneIndex(c.gauge)];
-  document.getElementById('cat-area').textContent =
-    c.color === null ? '📦 택배상자' : catLabel(c);
-  actionsBox.querySelectorAll('button').forEach(b => b.disabled = c.color === null);
+  $('gauge-marker').style.top = pct + '%';
+  $('zone-now').textContent = '지금: ' + ZONES[zoneIndex(c.gauge)];
+
+  const bh = $('box-holder');
+  if (!bh.innerHTML) bh.innerHTML = boxSVG();
+  if (c.color === null) {
+    bh.className = '';
+    $('cat-holder').innerHTML = '';
+    holderKey = null;
+  } else if (!revealing) {
+    bh.className = 'gone';
+  }
+  if (c.color !== null) {
+    const key = [c.color, c.adult, c.alien].join('|');
+    if (key !== holderKey && holderKey !== 'finale' && holderKey !== 'seq') {
+      holderKey = key;
+      $('cat-holder').innerHTML = catSVG({ color: c.color, adult: c.adult, alien: c.alien, baby: !c.adult });
+    }
+  }
+  actionsBox.querySelectorAll('button').forEach(b => b.disabled = c.color === null || busy || acting);
 }
 
+/* ===== 결과 화면 ===== */
 function renderResult() {
   const c = state.cat;
   const adult = ADULTS.find(a => a.id === c.adult);
-  document.getElementById('result-name').textContent = c.alien ? '외계냥' : (adult ? adult.name : '');
-  document.getElementById('result-color').textContent = c.alien ? '' : (adult ? COLORS[c.color] : '');
-  document.getElementById('result-normal').style.display = c.alien ? 'none' : '';
-  document.getElementById('result-alien').style.display = c.alien ? '' : 'none';
+  $('result-cat').innerHTML = c.alien
+    ? catSVG({ alien: true, adult: 'alien' })
+    : catSVG({ color: c.color, adult: c.adult });
+  $('result-name').textContent = c.alien ? '외계냥' : (adult ? adult.name : '');
+  $('result-color').textContent = c.alien ? '' : (adult ? COLORS[c.color] : '');
+  $('result-ask').style.display = c.alien ? 'none' : '';
+  $('result-alien').style.display = c.alien ? '' : 'none';
+  const sc = $('screen-result');
+  sc.classList.remove('play'); void sc.offsetWidth; sc.classList.add('play');
 }
 
 function receiveNewCat() {
@@ -347,33 +1581,48 @@ function receiveNewCat() {
   show('game');
 }
 
-document.getElementById('btn-play').addEventListener('click', () => show('game'));
-document.getElementById('btn-dex').addEventListener('click', () => show('dex'));
-document.getElementById('btn-help').addEventListener('click', () => show('help'));
+$('btn-play').addEventListener('click', () => { startBGM(); show('game'); });
+$('btn-dex').addEventListener('click', () => show('dex'));
+$('btn-help').addEventListener('click', () => { ac(); show('help'); });
 document.querySelectorAll('[data-go]').forEach(b =>
   b.addEventListener('click', () => show(b.dataset.go)));
 
-// 게임설명: 말풍선 하나에 한 줄씩 바꿔 보여 줌.
-// [다음]은 임시. 자동 넘김·타자기 효과·소리는 3단계.
+/* ===== 게임설명: 우주의 외계고양이가 말풍선으로 설명 ===== */
 const HELP_LINES = [
   '새끼 고양이를 키워서 성묘로 만드는 게임이다냥.',
   '행동 버튼을 눌러서 성묘로 키워라냥. 15번 고르면 어른이 된다냥.',
   '어떻게 키우느냐에 따라 20가지 성묘 중 하나가 된다냥. 기분 게이지도 잘 살펴보라냥.',
 ];
-let helpIdx = 0;
-function showHelpLine() {
-  document.getElementById('speech-bubble').textContent = HELP_LINES[helpIdx];
-  document.getElementById('btn-help-next').textContent =
-    helpIdx < HELP_LINES.length - 1 ? '다음' : '처음부터';
-}
-document.getElementById('btn-help-next').addEventListener('click', () => {
-  helpIdx = (helpIdx + 1) % HELP_LINES.length;
-  showHelpLine();
-});
-document.getElementById('btn-help').addEventListener('click', () => { helpIdx = 0; showHelpLine(); });
-showHelpLine();
+let helpIdx = 0, helpTyper = null, helpWait = null, helpTyping = false;
 
-// 성묘도감: 20칸. 열린 칸만 클릭해서 중앙에 표시.
+function startHelp(i) {
+  stopHelp();
+  helpIdx = i;
+  const alien = $('alien-area');
+  alien.classList.add('talking');
+  helpTyping = true;
+  $('btn-help-next').textContent = '다음 ▶';
+  helpTyper = typeText($('speech-bubble'), HELP_LINES[i], nyan, () => {
+    helpTyping = false;
+    alien.classList.remove('talking');
+    const last = i >= HELP_LINES.length - 1;
+    $('btn-help-next').textContent = last ? '처음부터' : '다음 ▶';
+    if (!last) helpWait = setTimeout(() => startHelp(i + 1), 2000);   // 사라지고 다음 줄
+  }, 70);
+}
+function stopHelp() {
+  if (helpTyper) helpTyper.stop();
+  clearTimeout(helpWait);
+  helpTyping = false;
+  $('alien-area').classList.remove('talking');
+}
+$('btn-help-next').addEventListener('click', () => {
+  if (helpTyping) { helpTyper.skip(); return; }
+  clearTimeout(helpWait);
+  startHelp(helpIdx >= HELP_LINES.length - 1 ? 0 : helpIdx + 1);
+});
+
+/* ===== 성묘도감 ===== */
 let dexSelected = null;
 let dexColor = null;
 function renderDex() {
@@ -382,43 +1631,54 @@ function renderDex() {
   if (!opened.some(a => a.id === dexSelected)) dexSelected = opened.length ? opened[opened.length - 1].id : null;
 
   const total = ADULTS.reduce((n, a) => n + got(a.id).length, 0);
-  document.getElementById('dex-count').textContent = `${total} / ${ADULTS.length * COLORS.length}`;
+  $('dex-count').textContent = `${total} / ${ADULTS.length * COLORS.length}`;
 
   const sel = ADULTS.find(a => a.id === dexSelected);
   if (sel && !got(sel.id).includes(dexColor)) dexColor = got(sel.id)[0];
-  document.getElementById('dex-view-pic').textContent =
-    sel ? `성묘 그림 자리 (${COLORS[dexColor]})` : '❓';
-  document.getElementById('dex-view-name').textContent = sel ? sel.name : '아직 만난 성묘가 없어요';
-  const colorBox = document.getElementById('dex-view-colors');
+  $('dex-view-pic').innerHTML = sel
+    ? catSVG({ color: dexColor, adult: sel.id })
+    : `<div class="q">❓</div>`;
+  $('dex-view-name').textContent = sel ? sel.name : '아직 만난 성묘가 없어요';
+  const colorBox = $('dex-view-colors');
   colorBox.innerHTML = '';
   if (sel) COLORS.forEach((c, i) => {
     const b = document.createElement('button');
     const has = got(sel.id).includes(i);
-    b.textContent = c;
+    b.className = 'cdot c' + i + (i === dexColor ? ' sel' : '');
+    b.title = c;
+    b.setAttribute('aria-label', c);
     b.disabled = !has;                       // 못 만난 색은 누를 수 없음
     if (has) b.addEventListener('click', () => { dexColor = i; renderDex(); });
     colorBox.appendChild(b);
   });
 
-  const list = document.getElementById('dex-list');
+  const list = $('dex-list');
   list.innerHTML = '';
   ADULTS.forEach(a => {
-    const open = got(a.id).length > 0;
+    const g = got(a.id), open = g.length > 0;
     const slot = document.createElement(open ? 'button' : 'div');
-    slot.className = 'dex-slot';
-    slot.textContent = open ? a.name : '❓ 그림자';
+    slot.className = 'dex-slot' + (open ? '' : ' locked') + (open && a.id === dexSelected ? ' sel' : '');
+    slot.innerHTML = open
+      ? catSVG({ color: g[0], adult: a.id }) + a.name
+      : catSVG({ sil: true }) + '<span class="q">❓</span>';
     if (open) slot.addEventListener('click', () => { dexSelected = a.id; renderDex(); });
     list.appendChild(slot);
   });
 }
 
-document.getElementById('btn-new-cat').addEventListener('click', () => {
+$('btn-new-cat').addEventListener('click', () => {
+  if (busy) return;
   if (confirm('새로운 고양이를 받으시겠습니까?')) receiveNewCat();
 });
-document.getElementById('btn-bye').addEventListener('click', receiveNewCat);   // 외계냥은 떠나고 보통 택배로
-document.getElementById('btn-yes').addEventListener('click', receiveNewCat);
-document.getElementById('btn-no').addEventListener('click', () => show('game'));  // 성묘 유지
+$('btn-bye').addEventListener('click', receiveNewCat);   // 외계냥은 떠나고 보통 택배로
+$('btn-yes').addEventListener('click', receiveNewCat);
+$('btn-no').addEventListener('click', () => show('game'));  // 성묘 유지
 
+/* ===== 시작 ===== */
+$('title-cat').innerHTML = catSVG({ color: 0, adult: 'z2_many' });
+$('alien-area').innerHTML = catSVG({ alien: true, adult: 'alien' });
+renderSound();
+if (state.screen === 'help') state.screen = 'start';
 show(state.screen);
 </script>
 </body>
